@@ -1,0 +1,1117 @@
+{
+  "title": "C4 Architecture skill",
+  "scope": "The c4-architecture agent skill itself: its guide, the Node.js build CLI, and the interactive page it generates, from a JSON model to a reader stepping through a flow.",
+  "source": {
+    "repository": "agents",
+    "commit": "1595e98"
+  },
+  "elements": [
+    {
+      "id": "agent",
+      "kind": "person",
+      "name": "Coding agent",
+      "description": "Reads a codebase and writes its C4 model",
+      "summary": "An AI coding agent that loads the skill when a user asks how a system is built. It gathers evidence, writes the JSON model, runs the builder, and checks the page in a browser.",
+      "facts": {
+        "Trigger": "Architecture, system-map or flow questions",
+        "Writes": "JSON only, never the HTML"
+      },
+      "source": [
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 3
+        },
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 31
+        }
+      ]
+    },
+    {
+      "id": "reader",
+      "kind": "person",
+      "name": "Architecture reader",
+      "description": "Explores the generated page in a browser",
+      "summary": "An engineer, reviewer or new team member who opens the page to learn how a system is built. They drill down, hover for facts, and step through flows.",
+      "facts": {
+        "Needs": "Any modern browser",
+        "Network": "None; the page is self-contained"
+      },
+      "source": [
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 10
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "kind": "system",
+      "name": "C4 Architecture skill",
+      "description": "Turns a JSON model into an interactive C4 page",
+      "summary": "An agent skill with a Markdown guide, a dependency-free Node.js builder, and a browser viewer. The agent writes only the model; the builder validates it and inlines everything into one static HTML file.",
+      "facts": {
+        "Build runtime": "Node.js 18 or later",
+        "Install step": "None",
+        "Output": "One self-contained HTML file"
+      },
+      "details": [
+        {
+          "title": "Design rules",
+          "items": [
+            "The model is the only source; never edit the generated HTML",
+            "The same model always gives byte-identical output",
+            "Model text is escaped and rendered only as text",
+            "The page makes no network requests"
+          ]
+        }
+      ],
+      "source": [
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 6
+        },
+        {
+          "path": "skills/c4-architecture/references/model-format.md",
+          "line": 174
+        }
+      ]
+    },
+    {
+      "id": "target",
+      "kind": "system",
+      "name": "Target codebase",
+      "external": true,
+      "description": "The repository being modelled",
+      "summary": "Any repository the user names. The agent reads its deploy files, manifests, entrypoints and clients, and records path and line evidence for each element.",
+      "details": [
+        {
+          "title": "Evidence the agent reads",
+          "items": [
+            "Compose, Kubernetes, Helm, Terraform and Dockerfiles",
+            "Workspace manifests such as package.json, go.mod and pyproject.toml",
+            "Entrypoints, HTTP routers, consumers and schedulers",
+            "Environment variables and SDK clients",
+            "Database clients, migrations and ORM models",
+            "README and ADRs, confirmed against code"
+          ]
+        }
+      ],
+      "source": [
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 35
+        }
+      ]
+    },
+    {
+      "id": "c4.guide",
+      "kind": "container",
+      "parent": "c4",
+      "name": "Skill guide",
+      "technology": "Markdown",
+      "description": "Workflow, C4 levels and the model format",
+      "summary": "SKILL.md tells the agent when to use the skill and gives the seven workflow steps. references/model-format.md defines every key, rule and warning, and how views are derived.",
+      "facts": {
+        "Files": "SKILL.md, references/model-format.md",
+        "Loaded by": "The agent harness"
+      },
+      "details": [
+        {
+          "title": "Workflow",
+          "items": [
+            "1. Scope",
+            "2. Evidence",
+            "3. Model",
+            "4. Flows",
+            "5. Build",
+            "6. Look at it",
+            "7. Report"
+          ]
+        },
+        {
+          "title": "Mistakes it prevents",
+          "items": [
+            "Source folders drawn as containers",
+            "Drawing what the docs claim without checking the code",
+            "A flow that skips a hop",
+            "A component view with 30 boxes",
+            "Editing the generated HTML"
+          ]
+        }
+      ],
+      "source": [
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 31
+        },
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 81
+        },
+        {
+          "path": "skills/c4-architecture/references/model-format.md",
+          "line": 1
+        }
+      ]
+    },
+    {
+      "id": "c4.model",
+      "kind": "container",
+      "parent": "c4",
+      "name": "C4 model",
+      "technology": "JSON",
+      "shape": "database",
+      "description": "Elements, relationships and flows: the source of truth",
+      "summary": "One JSON file per model, usually docs/architecture/c4-model.json in the target repository. It is committed with the page. Every object rejects unknown keys, so a typo is an error.",
+      "facts": {
+        "Default path": "docs/architecture/c4-model.json",
+        "Required keys": "title, scope, elements, relationships"
+      },
+      "details": [
+        {
+          "title": "Data owned",
+          "items": [
+            "Elements: person, system, container, component",
+            "Relationships, with optional ids",
+            "Flows with ordered steps",
+            "Optional source repository and commit"
+          ]
+        },
+        {
+          "title": "Rules",
+          "items": [
+            "Ids are unique across elements, relationships and flows",
+            "Containers sit in systems; components sit in containers",
+            "Each flow step follows a modelled relationship"
+          ]
+        }
+      ],
+      "source": [
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 21
+        },
+        {
+          "path": "skills/c4-architecture/references/model-format.md",
+          "line": 19
+        }
+      ]
+    },
+    {
+      "id": "c4.cli",
+      "kind": "container",
+      "parent": "c4",
+      "name": "Build CLI",
+      "technology": "Node.js 18+, ES modules",
+      "description": "Validates a model and writes the page",
+      "summary": "Run as node scripts/build.mjs <model.json> -o <page.html>. It uses only Node built-ins, so there is nothing to install. With --check it validates without writing anything.",
+      "facts": {
+        "Exit codes": "0 valid · 1 invalid · 2 usage",
+        "Dependencies": "None; node: built-ins only"
+      },
+      "details": [
+        {
+          "title": "Interface",
+          "items": [
+            "-o, --output <page.html>",
+            "--check validates only",
+            "-h, --help prints usage"
+          ]
+        },
+        {
+          "title": "Guards",
+          "items": [
+            "Refuses an output path that is the model file, including a link to it",
+            "Writes nothing when any error is found"
+          ]
+        }
+      ],
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/build.mjs",
+          "line": 8
+        },
+        {
+          "path": "skills/c4-architecture/scripts/build.mjs",
+          "line": 32
+        }
+      ]
+    },
+    {
+      "id": "c4.assets",
+      "kind": "container",
+      "parent": "c4",
+      "name": "Viewer assets",
+      "technology": "HTML, CSS, JavaScript",
+      "description": "Page template, styles, viewer and vendored dagre",
+      "summary": "The files the builder inlines into every page. The viewer is plain browser JavaScript. Dagre is vendored unchanged, with its MIT licence and a recorded SHA-256.",
+      "facts": {
+        "Viewer": "viewer.js, 1,506 lines",
+        "Styles": "viewer.css, light and dark themes",
+        "Layout library": "@dagrejs/dagre 3.1.4"
+      },
+      "details": [
+        {
+          "title": "Files",
+          "items": [
+            "assets/viewer/template.html",
+            "assets/viewer/viewer.css",
+            "assets/viewer/viewer.js",
+            "assets/vendor/dagre.min.js",
+            "assets/vendor/LICENSE",
+            "assets/vendor/README.md"
+          ]
+        }
+      ],
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/template.html",
+          "line": 1
+        },
+        {
+          "path": "skills/c4-architecture/assets/vendor/README.md",
+          "line": 5
+        }
+      ]
+    },
+    {
+      "id": "c4.page",
+      "kind": "container",
+      "parent": "c4",
+      "name": "Architecture page",
+      "technology": "Static HTML, SVG, browser JavaScript",
+      "shape": "webapp",
+      "description": "Self-contained interactive C4 viewer",
+      "summary": "The generated architecture.html. The model is embedded as escaped JSON. The viewer derives each view on demand, lays it out with dagre, and keeps the view, flow, step and selection in the URL hash.",
+      "facts": {
+        "Network": "No external requests",
+        "Opens": "From disk or any static host",
+        "State": "URL hash: view, flow, step, mode, sel",
+        "Theme": "Auto, light or dark"
+      },
+      "details": [
+        {
+          "title": "Interactions",
+          "items": [
+            "Double-click a stacked box to drill down",
+            "Esc goes up a level",
+            "Hover or focus a box for its tooltip; click it for the panel",
+            "Flow picker with Previous, Next and Play",
+            "Diagram or sequence view",
+            "Drag, scroll or use the keys to pan and zoom"
+          ]
+        }
+      ],
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/template.html",
+          "line": 106
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 583
+        }
+      ]
+    },
+    {
+      "id": "c4.cli.entry",
+      "kind": "component",
+      "parent": "c4.cli",
+      "name": "CLI entry",
+      "technology": "build.mjs",
+      "description": "Parses arguments, reads the model, writes the page",
+      "summary": "main() parses the arguments, reads and parses the JSON, runs the validator, prints warnings and errors, and writes the HTML. It sets process.exitCode instead of calling process.exit.",
+      "facts": {
+        "File": "scripts/build.mjs"
+      },
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/build.mjs",
+          "line": 43
+        },
+        {
+          "path": "skills/c4-architecture/scripts/build.mjs",
+          "line": 94
+        }
+      ]
+    },
+    {
+      "id": "c4.cli.validate",
+      "kind": "component",
+      "parent": "c4.cli",
+      "name": "Model validator",
+      "technology": "validate.mjs",
+      "description": "Checks keys, hierarchy, references and flow steps",
+      "summary": "validateModel() collects every error with its JSON path and id. When there are none, it derives every view to produce warnings. It suggests the nearest key name for a typo.",
+      "facts": {
+        "File": "scripts/validate.mjs",
+        "View size limit": "15 elements before a warning"
+      },
+      "details": [
+        {
+          "title": "Errors",
+          "items": [
+            "Unknown keys, with a did-you-mean hint",
+            "Bad id pattern or a duplicate id",
+            "Wrong parent kind",
+            "A relationship to a missing element, or between an element and its own ancestor",
+            "A flow step with no matching relationship",
+            "An ambiguous step without a relationship id"
+          ]
+        },
+        {
+          "title": "Warnings",
+          "items": [
+            "A view with more than 15 elements",
+            "An element with no relationships",
+            "Inferred elements, listed by id",
+            "A relationship hidden because its endpoint has children"
+          ]
+        }
+      ],
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/validate.mjs",
+          "line": 57
+        },
+        {
+          "path": "skills/c4-architecture/scripts/validate.mjs",
+          "line": 311
+        }
+      ]
+    },
+    {
+      "id": "c4.cli.derive",
+      "kind": "component",
+      "parent": "c4.cli",
+      "name": "View derivation",
+      "technology": "derive.mjs",
+      "description": "Derives views and lifts relationships and flows",
+      "summary": "Pure functions shared by the builder and the page. They index the model, list the views, lift each relationship to the right level, merge parallel edges, and lift flow steps.",
+      "facts": {
+        "File": "scripts/derive.mjs",
+        "Dense view": "More than 14 edges",
+        "Imports": "None, so it can be inlined"
+      },
+      "details": [
+        {
+          "title": "Functions",
+          "items": [
+            "indexModel",
+            "viewFoci",
+            "liftEndpoint",
+            "deriveView",
+            "findStepRelationship",
+            "liftFlow"
+          ]
+        }
+      ],
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/derive.mjs",
+          "line": 68
+        },
+        {
+          "path": "skills/c4-architecture/scripts/derive.mjs",
+          "line": 124
+        }
+      ]
+    },
+    {
+      "id": "c4.cli.page",
+      "kind": "component",
+      "parent": "c4.cli",
+      "name": "Page assembler",
+      "technology": "page.mjs",
+      "description": "Inlines the model, viewer and dagre into one HTML file",
+      "summary": "buildHtml() fills the template tokens. It escapes text for HTML, embeds the model as JSON with markup characters escaped, strips export from derive.mjs, and refuses any script that could close its own tag.",
+      "facts": {
+        "File": "scripts/page.mjs",
+        "Page title": "First two to four words of the model title"
+      },
+      "details": [
+        {
+          "title": "Safety",
+          "items": [
+            "escapeHtml for the title, heading and scope",
+            "embedJson escapes <, >, &, U+2028 and U+2029",
+            "inlineScript rejects </script, <!-- and <script",
+            "derive.mjs must not import or re-export"
+          ]
+        }
+      ],
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/page.mjs",
+          "line": 54
+        },
+        {
+          "path": "skills/c4-architecture/scripts/page.mjs",
+          "line": 31
+        }
+      ]
+    },
+    {
+      "id": "c4.page.state",
+      "kind": "component",
+      "parent": "c4.page",
+      "name": "State and navigation",
+      "technology": "viewer.js",
+      "description": "Owns the view state and syncs it with the URL hash",
+      "summary": "Parses the embedded model on load and holds the focus, selection, flow, step, mode and labels. navigate() writes the hash; the hashchange handler reads it back and calls update(), which re-renders only when the view or mode changes.",
+      "facts": {
+        "State keys": "focus, selected, flow, step, mode, labels",
+        "Back button": "Works; drilling down pushes history"
+      },
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 2
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 615
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1090
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1500
+        }
+      ]
+    },
+    {
+      "id": "c4.page.derive",
+      "kind": "component",
+      "parent": "c4.page",
+      "name": "View derivation",
+      "technology": "derive.mjs, inlined",
+      "description": "The same derivation code the builder runs",
+      "summary": "page.mjs inlines derive.mjs into the page, so the page and the validator always agree on what each view shows. getView() caches each derived view.",
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/page.mjs",
+          "line": 47
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 89
+        }
+      ]
+    },
+    {
+      "id": "c4.page.render",
+      "kind": "component",
+      "parent": "c4.page",
+      "name": "Renderer",
+      "technology": "SVG",
+      "description": "Draws the diagram and the sequence view",
+      "summary": "renderDiagram() measures and wraps text, builds a compound dagre graph with boundaries, and draws boxes, shapes and edges. renderSequence() draws the flow's participants as lifelines. Dense views switch to compact boxes.",
+      "facts": {
+        "Box width": "240 px; 200 px when dense",
+        "Shapes": "default, database, queue, webapp, mobile, person"
+      },
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 279
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 325
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 400
+        }
+      ]
+    },
+    {
+      "id": "c4.page.dagre",
+      "kind": "component",
+      "parent": "c4.page",
+      "name": "Dagre layout",
+      "technology": "@dagrejs/dagre 3.1.4",
+      "description": "Layered graph layout for nodes, boundaries and edges",
+      "summary": "The vendored browser build, inlined with its MIT licence. The renderer gives it a compound multigraph and reads back node positions and edge points.",
+      "facts": {
+        "Licence": "MIT",
+        "SHA-256": "413e0ebe…feaaf61"
+      },
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/vendor/README.md",
+          "line": 5
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 298
+        }
+      ]
+    },
+    {
+      "id": "c4.page.flows",
+      "kind": "component",
+      "parent": "c4.page",
+      "name": "Flow player",
+      "technology": "viewer.js",
+      "description": "Steps, plays and highlights a flow",
+      "summary": "Lifts the chosen flow into the current view, groups hidden and internal steps, and highlights the active edge with a moving dot. Play advances one segment every 1.7 seconds. The flow bar shows the step text, data and step dots.",
+      "facts": {
+        "Play interval": "1.7 s",
+        "Reduced motion": "No moving dot"
+      },
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 660
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 682
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 723
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 867
+        }
+      ]
+    },
+    {
+      "id": "c4.page.panel",
+      "kind": "component",
+      "parent": "c4.page",
+      "name": "Details panel and tooltips",
+      "technology": "viewer.js",
+      "description": "Shows summary, facts, details, evidence and relations",
+      "summary": "Tooltips show an element's summary and facts on hover or focus. The panel adds the details sections, source evidence, incoming and outgoing relationships, and the flows the element takes part in.",
+      "facts": {
+        "Long lists": "Collapse after four items"
+      },
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 999
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1034
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1132
+        }
+      ]
+    },
+    {
+      "id": "c4.page.input",
+      "kind": "component",
+      "parent": "c4.page",
+      "name": "Input and controls",
+      "technology": "DOM events",
+      "description": "Pointer, touch, keyboard and toolbar handling",
+      "summary": "Handles click, double-click, double-tap, drag, wheel zoom and keyboard shortcuts. It also wires the toolbar: flow picker, diagram or sequence, labels, legend, theme and zoom.",
+      "facts": {
+        "Double-tap window": "300 ms",
+        "Zoom range": "0.15× to 3×"
+      },
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1271
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1375
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1405
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1480
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "agent",
+      "to": "c4.guide",
+      "label": "Follows the workflow and model rules",
+      "technology": "Skill loading",
+      "source": [
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 47
+        }
+      ]
+    },
+    {
+      "from": "agent",
+      "to": "target",
+      "label": "Reads code and configuration for evidence",
+      "technology": "File reads",
+      "source": [
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 35
+        }
+      ]
+    },
+    {
+      "from": "agent",
+      "to": "c4.model",
+      "label": "Writes elements, relationships and flows",
+      "technology": "JSON",
+      "source": [
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 47
+        }
+      ]
+    },
+    {
+      "from": "agent",
+      "to": "c4.cli.entry",
+      "label": "Runs the builder",
+      "technology": "node build.mjs",
+      "source": [
+        {
+          "path": "skills/c4-architecture/SKILL.md",
+          "line": 63
+        }
+      ]
+    },
+    {
+      "from": "c4.cli.entry",
+      "to": "c4.model",
+      "label": "Reads and parses the model",
+      "technology": "fs.readFileSync, JSON.parse",
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/build.mjs",
+          "line": 56
+        },
+        {
+          "path": "skills/c4-architecture/scripts/build.mjs",
+          "line": 64
+        }
+      ]
+    },
+    {
+      "from": "c4.cli.entry",
+      "to": "c4.cli.validate",
+      "label": "Validates the model",
+      "technology": "validateModel()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/build.mjs",
+          "line": 70
+        }
+      ]
+    },
+    {
+      "from": "c4.cli.entry",
+      "to": "c4.cli.derive",
+      "label": "Counts the views",
+      "technology": "viewFoci(indexModel())",
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/build.mjs",
+          "line": 78
+        }
+      ]
+    },
+    {
+      "from": "c4.cli.validate",
+      "to": "c4.cli.derive",
+      "label": "Derives every view for warnings",
+      "technology": "deriveView()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/validate.mjs",
+          "line": 315
+        }
+      ]
+    },
+    {
+      "from": "c4.cli.entry",
+      "to": "c4.cli.page",
+      "label": "Builds the HTML",
+      "technology": "buildHtml()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/build.mjs",
+          "line": 87
+        }
+      ]
+    },
+    {
+      "from": "c4.cli.page",
+      "to": "c4.assets",
+      "label": "Reads the template, styles, viewer and dagre",
+      "technology": "fs.readFileSync",
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/page.mjs",
+          "line": 8
+        }
+      ]
+    },
+    {
+      "from": "c4.cli.page",
+      "to": "c4.cli.derive",
+      "label": "Inlines the derivation source",
+      "technology": "Source text, export stripped",
+      "details": "page.mjs reads derive.mjs as text rather than importing it, so the browser runs exactly the code the validator ran.",
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/page.mjs",
+          "line": 48
+        }
+      ]
+    },
+    {
+      "from": "c4.cli.entry",
+      "to": "c4.page.state",
+      "label": "Writes the page with the model embedded",
+      "technology": "fs.writeFileSync",
+      "source": [
+        {
+          "path": "skills/c4-architecture/scripts/build.mjs",
+          "line": 89
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 2
+        }
+      ],
+      "details": "The whole file is written at once; the model travels inside it as escaped JSON, which the state component parses on load."
+    },
+    {
+      "from": "reader",
+      "to": "c4.page.input",
+      "label": "Clicks, double-clicks and presses keys",
+      "technology": "Mouse, touch, keyboard"
+    },
+    {
+      "from": "reader",
+      "to": "c4.page.render",
+      "label": "Reads the diagram or sequence view",
+      "technology": "SVG"
+    },
+    {
+      "from": "reader",
+      "to": "c4.page.flows",
+      "label": "Follows the active step",
+      "technology": "Flow bar, highlighted edge"
+    },
+    {
+      "from": "c4.page.input",
+      "to": "c4.page.state",
+      "label": "Changes the view, selection or flow",
+      "technology": "drill(), goUp(), navigate()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1375
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1489
+        }
+      ]
+    },
+    {
+      "from": "c4.page.input",
+      "to": "c4.page.flows",
+      "label": "Steps or plays the flow",
+      "technology": "goToSegment(), startPlay()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1484
+        }
+      ]
+    },
+    {
+      "from": "c4.page.input",
+      "to": "c4.page.panel",
+      "label": "Shows tooltips on hover and focus",
+      "technology": "showTooltip()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1390
+        }
+      ]
+    },
+    {
+      "from": "c4.page.state",
+      "to": "c4.page.derive",
+      "label": "Gets the view for the focus",
+      "technology": "getView() → deriveView()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 89
+        }
+      ]
+    },
+    {
+      "from": "c4.page.state",
+      "to": "c4.page.render",
+      "label": "Re-renders when the view or mode changes",
+      "technology": "renderDiagram(), renderSequence()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1106
+        }
+      ]
+    },
+    {
+      "from": "c4.page.state",
+      "to": "c4.page.flows",
+      "label": "Refreshes the flow bar and highlights",
+      "technology": "renderFlowbar(), applyDiagramState()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1101
+        },
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1113
+        }
+      ]
+    },
+    {
+      "from": "c4.page.state",
+      "to": "c4.page.panel",
+      "label": "Opens the panel for the selection",
+      "technology": "renderPanel()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 1102
+        }
+      ]
+    },
+    {
+      "from": "c4.page.render",
+      "to": "c4.page.dagre",
+      "label": "Lays out nodes, boundaries and edges",
+      "technology": "dagre.layout()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 298
+        }
+      ]
+    },
+    {
+      "from": "c4.page.flows",
+      "to": "c4.page.derive",
+      "label": "Lifts flow steps into the current view",
+      "technology": "liftFlow()",
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 662
+        }
+      ]
+    },
+    {
+      "from": "c4.page.flows",
+      "to": "c4.page.state",
+      "label": "Moves to a step",
+      "technology": "navigate({ step })",
+      "source": [
+        {
+          "path": "skills/c4-architecture/assets/viewer/viewer.js",
+          "line": 673
+        }
+      ]
+    }
+  ],
+  "flows": [
+    {
+      "id": "build",
+      "name": "Build a page from a model",
+      "description": "The agent runs the CLI; the model is validated and inlined with the viewer into one HTML file.",
+      "steps": [
+        {
+          "from": "agent",
+          "to": "c4.cli.entry",
+          "label": "node build.mjs c4-model.json -o architecture.html",
+          "data": "model path, output path"
+        },
+        {
+          "from": "c4.cli.entry",
+          "to": "c4.model",
+          "label": "Read the file and JSON.parse it",
+          "data": "model text"
+        },
+        {
+          "from": "c4.cli.entry",
+          "to": "c4.cli.validate",
+          "label": "validateModel(model)"
+        },
+        {
+          "from": "c4.cli.validate",
+          "to": "c4.cli.derive",
+          "label": "deriveView() for every view",
+          "data": "view sizes, hidden edges"
+        },
+        {
+          "from": "c4.cli.validate",
+          "to": "c4.cli.entry",
+          "label": "Return errors and warnings",
+          "data": "any error: exit 1, nothing written",
+          "reply": true
+        },
+        {
+          "from": "c4.cli.entry",
+          "to": "c4.cli.derive",
+          "label": "viewFoci(indexModel(model))",
+          "data": "view count for the summary line"
+        },
+        {
+          "from": "c4.cli.entry",
+          "to": "c4.cli.page",
+          "label": "buildHtml(model)"
+        },
+        {
+          "from": "c4.cli.page",
+          "to": "c4.assets",
+          "label": "Read template, CSS, viewer.js and dagre"
+        },
+        {
+          "from": "c4.cli.page",
+          "to": "c4.cli.derive",
+          "label": "Read derive.mjs source and strip export"
+        },
+        {
+          "from": "c4.cli.page",
+          "to": "c4.cli.entry",
+          "label": "Return one HTML string",
+          "data": "model embedded as escaped JSON",
+          "reply": true
+        },
+        {
+          "from": "c4.cli.entry",
+          "to": "c4.page.state",
+          "label": "Write architecture.html",
+          "data": "one self-contained file"
+        }
+      ]
+    },
+    {
+      "id": "drill",
+      "name": "Drill into a container",
+      "description": "A double-click changes the URL hash, and the page derives, lays out and draws the next level.",
+      "steps": [
+        {
+          "from": "reader",
+          "to": "c4.page.input",
+          "label": "Double-click the Build CLI box"
+        },
+        {
+          "from": "c4.page.input",
+          "to": "c4.page.state",
+          "label": "drill('c4.cli') pushes #view=c4.cli",
+          "data": "new history entry"
+        },
+        {
+          "from": "c4.page.state",
+          "to": "c4.page.derive",
+          "label": "getView('c4.cli') → deriveView()",
+          "data": "nodes, boundaries, lifted edges"
+        },
+        {
+          "from": "c4.page.state",
+          "to": "c4.page.render",
+          "label": "update() calls renderDiagram(view)"
+        },
+        {
+          "from": "c4.page.render",
+          "to": "c4.page.dagre",
+          "label": "dagre.layout(graph)",
+          "data": "node positions, edge points"
+        },
+        {
+          "from": "c4.page.render",
+          "to": "reader",
+          "label": "Draw the components inside the container boundary",
+          "reply": true
+        }
+      ]
+    },
+    {
+      "id": "step",
+      "name": "Step through a flow",
+      "description": "The flow player lifts each step into the current view and keeps the step in the URL.",
+      "steps": [
+        {
+          "from": "reader",
+          "to": "c4.page.input",
+          "label": "Choose a flow in the picker"
+        },
+        {
+          "from": "c4.page.input",
+          "to": "c4.page.state",
+          "label": "navigate({ flow, step: 0 })",
+          "data": "#flow=build&step=1"
+        },
+        {
+          "from": "c4.page.state",
+          "to": "c4.page.flows",
+          "label": "renderFlowbar() and applyDiagramState()",
+          "data": "step 1 highlighted"
+        },
+        {
+          "from": "reader",
+          "to": "c4.page.input",
+          "label": "Press Next or Play"
+        },
+        {
+          "from": "c4.page.input",
+          "to": "c4.page.flows",
+          "label": "goToSegment(current + 1)"
+        },
+        {
+          "from": "c4.page.flows",
+          "to": "c4.page.derive",
+          "label": "liftFlow(index, view, flow)",
+          "data": "segments: step, internal, hidden"
+        },
+        {
+          "from": "c4.page.flows",
+          "to": "c4.page.state",
+          "label": "navigate({ step })",
+          "data": "#flow=build&step=2"
+        },
+        {
+          "from": "c4.page.state",
+          "to": "c4.page.flows",
+          "label": "update() highlights the new step"
+        },
+        {
+          "from": "c4.page.flows",
+          "to": "reader",
+          "label": "Highlight the edge and animate a dot along it",
+          "reply": true
+        }
+      ]
+    }
+  ]
+}

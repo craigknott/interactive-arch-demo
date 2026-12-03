@@ -1,0 +1,3112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>C4 Architecture skill</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f5f4ef;
+  --surface: #ffffff;
+  --surface-muted: #ecebe4;
+  --text: #1c1b18;
+  --text-muted: #57554d;
+  --border: #d3d1c7;
+  --border-strong: #a19e92;
+  --accent: #1f5fd1;
+  --accent-soft: #dfe8fb;
+  --on-accent: #ffffff;
+  --edge: #6c695f;
+  --boundary: #7f7c71;
+  --person: #92400e;
+  --person-fill: #fcf0e1;
+  --system: #6d28d9;
+  --system-fill: #f2ecfd;
+  --container: #0f766e;
+  --container-fill: #e2f3f0;
+  --component: #b4235f;
+  --component-fill: #fbe8f0;
+  --external: #57534e;
+  --external-fill: #ecebe7;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 10px 28px rgb(0 0 0 / 0.1);
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141412;
+    --surface: #1e1d1a;
+    --surface-muted: #2a2925;
+    --text: #ecebe5;
+    --text-muted: #aba89d;
+    --border: #3b3a34;
+    --border-strong: #5f5d54;
+    --accent: #7ea9ff;
+    --accent-soft: #1c2a45;
+    --on-accent: #0b1222;
+    --edge: #9d9a8f;
+    --boundary: #8f8c81;
+    --person: #f3b25a;
+    --person-fill: #33240f;
+    --system: #bba5f7;
+    --system-fill: #261d3d;
+    --container: #4fd0bd;
+    --container-fill: #0f2d29;
+    --component: #f286b5;
+    --component-fill: #371626;
+    --external: #b5b1a8;
+    --external-fill: #282724;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.45);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141412;
+  --surface: #1e1d1a;
+  --surface-muted: #2a2925;
+  --text: #ecebe5;
+  --text-muted: #aba89d;
+  --border: #3b3a34;
+  --border-strong: #5f5d54;
+  --accent: #7ea9ff;
+  --accent-soft: #1c2a45;
+  --on-accent: #0b1222;
+  --edge: #9d9a8f;
+  --boundary: #8f8c81;
+  --person: #f3b25a;
+  --person-fill: #33240f;
+  --system: #bba5f7;
+  --system-fill: #261d3d;
+  --container: #4fd0bd;
+  --container-fill: #0f2d29;
+  --component: #f286b5;
+  --component-fill: #371626;
+  --external: #b5b1a8;
+  --external-fill: #282724;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px rgb(0 0 0 / 0.45);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 14px/1.45 var(--font);
+  overflow: hidden;
+}
+
+button,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 20px;
+  padding: 12px 16px 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+
+.heading {
+  min-width: 0;
+}
+
+.heading h1 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scope {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.source {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.source:not(:empty)::before {
+  content: " \00b7  ";
+  font-family: var(--font);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.flow-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+  min-width: 0;
+}
+
+.flow-picker select {
+  min-width: 0;
+  max-width: 260px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  flex: none;
+}
+
+.segmented button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.segmented button + button {
+  border-left: 1px solid var(--border-strong);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.segmented button:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.tool,
+.zoom button,
+.flow-controls button {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 13px;
+  flex: none;
+}
+
+.tool[aria-expanded="true"] {
+  background: var(--surface-muted);
+}
+
+.tool.toggle[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.crumbs {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.crumbs ol {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.crumbs li {
+  display: flex;
+  align-items: center;
+}
+
+.crumbs li + li::before {
+  content: "\203a";
+  margin: 0 6px;
+  color: var(--text-muted);
+}
+
+.crumbs button {
+  border: 0;
+  background: none;
+  padding: 4px 2px;
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.crumbs [aria-current="page"] {
+  font-weight: 700;
+  padding: 4px 2px;
+}
+
+.view-kind {
+  flex: none;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.canvas.panning {
+  cursor: grabbing;
+}
+
+.canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+
+.canvas text {
+  font-family: var(--font);
+}
+
+.arrow-fill {
+  fill: var(--edge);
+}
+
+.arrow-fill.active {
+  fill: var(--accent);
+}
+
+.arrow-line {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.arrow-line.active {
+  stroke: var(--accent);
+}
+
+.node {
+  cursor: pointer;
+  --kind: var(--system);
+  --kind-fill: var(--system-fill);
+}
+
+.node .focus-ring:focus {
+  outline: none;
+}
+
+.kind-person {
+  --kind: var(--person);
+  --kind-fill: var(--person-fill);
+}
+
+.kind-system {
+  --kind: var(--system);
+  --kind-fill: var(--system-fill);
+}
+
+.kind-container {
+  --kind: var(--container);
+  --kind-fill: var(--container-fill);
+}
+
+.kind-component {
+  --kind: var(--component);
+  --kind-fill: var(--component-fill);
+}
+
+.external {
+  --kind: var(--external);
+  --kind-fill: var(--external-fill);
+}
+
+.node .box {
+  fill: var(--kind-fill);
+  stroke: var(--kind);
+  stroke-width: 1.5;
+}
+
+.node .rim,
+.node .glyph {
+  fill: none;
+  stroke: var(--kind);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.node .glyph-dot {
+  fill: var(--kind);
+}
+
+.node .stack {
+  fill: var(--surface);
+  stroke: var(--kind);
+  stroke-width: 1.2;
+  opacity: 0.75;
+}
+
+.node.inferred .box,
+.node.inferred .stack {
+  stroke-dasharray: 6 4;
+}
+
+.node .kind-label {
+  fill: var(--kind);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.node .tech-label {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.node .name {
+  fill: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.node .desc {
+  fill: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.node .more {
+  fill: var(--kind);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.node .focus-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  opacity: 0;
+}
+
+.node .focus-ring:focus-visible,
+.node.selected .focus-ring {
+  opacity: 1;
+}
+
+.node:hover .box {
+  stroke-width: 2.25;
+}
+
+.boundary .frame {
+  fill: none;
+  stroke: var(--boundary);
+  stroke-width: 1.25;
+  stroke-dasharray: 9 5;
+}
+
+.boundary .title {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.boundary .subtitle {
+  fill: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.edge .line {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+  marker-end: url(#arrow);
+}
+
+.edge.async .line {
+  stroke-dasharray: 7 5;
+}
+
+.edge .hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: stroke;
+}
+
+.edges.unlabelled .edge .hit {
+  stroke-width: 26;
+}
+
+.edge {
+  cursor: pointer;
+}
+
+.edge.faded {
+  opacity: 0.22;
+}
+
+.edge.faded:hover {
+  opacity: 1;
+}
+
+.edge.linked .line {
+  stroke-width: 2.4;
+}
+
+.overlay .edge-label {
+  pointer-events: none;
+}
+
+.edge-label .label-bg {
+  fill: var(--bg);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.edge-label .label-text {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.edge-label .label-tech {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.edge.selected .line,
+.edge:hover .line {
+  stroke-width: 2.4;
+}
+
+.edge.selected .label-bg {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.edge.in-flow .line {
+  stroke: var(--accent);
+  stroke-width: 2.4;
+  marker-end: url(#arrow-active);
+}
+
+.edge.current .line {
+  stroke-width: 3.4;
+}
+
+.dim {
+  opacity: 0.2;
+}
+
+.badge .pill {
+  fill: var(--accent);
+}
+
+.badge text {
+  fill: var(--on-accent);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.badge.current .pill {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.flow-dot {
+  fill: var(--accent);
+  stroke: var(--bg);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.node.flow-current .box {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.seq-head .box {
+  fill: var(--kind-fill);
+  stroke: var(--kind);
+  stroke-width: 1.5;
+}
+
+.seq-head .name {
+  fill: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.seq-head .meta {
+  fill: var(--kind);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.seq-head {
+  cursor: pointer;
+}
+
+.seq-head.selected .box {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.lifeline {
+  stroke: var(--border-strong);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 5;
+}
+
+.seq-row {
+  cursor: pointer;
+}
+
+.seq-row .row-bg {
+  fill: transparent;
+}
+
+.seq-row:hover .row-bg {
+  fill: var(--surface-muted);
+}
+
+.seq-row.current .row-bg {
+  fill: var(--accent-soft);
+}
+
+.seq-row .msg {
+  fill: none;
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+
+.seq-row .msg.sync {
+  marker-end: url(#arrow);
+}
+
+.seq-row .msg.open {
+  marker-end: url(#arrow-open);
+}
+
+.seq-row .msg.reply {
+  stroke-dasharray: 6 4;
+}
+
+.seq-row.current .msg {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+}
+
+.seq-row.current .msg.sync {
+  marker-end: url(#arrow-active);
+}
+
+.seq-row.current .msg.open {
+  marker-end: url(#arrow-open-active);
+}
+
+.seq-row .msg-label {
+  fill: var(--text);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.seq-row .msg-data {
+  fill: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.seq-row.current .msg-label {
+  font-weight: 700;
+}
+
+.seq-row .note-box {
+  fill: var(--surface-muted);
+  stroke: var(--border-strong);
+  stroke-dasharray: 4 3;
+}
+
+.seq-empty {
+  fill: var(--text-muted);
+  font-size: 14px;
+}
+
+.zoom {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  display: flex;
+  gap: 6px;
+  z-index: 4;
+}
+
+.zoom button {
+  min-width: 36px;
+  padding: 0 10px;
+  box-shadow: var(--shadow);
+}
+
+.legend {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  width: 268px;
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  z-index: 4;
+  font-size: 12.5px;
+}
+
+.legend h2 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.legend-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.legend-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.legend-list svg {
+  flex: none;
+  width: 28px;
+  height: 18px;
+  overflow: visible;
+}
+
+.swatch {
+  fill: var(--kind-fill);
+  stroke: var(--kind);
+  stroke-width: 1.5;
+}
+
+.swatch.inferred {
+  --kind: var(--text-muted);
+  --kind-fill: var(--surface);
+  stroke-dasharray: 4 3;
+}
+
+.swatch.stacked {
+  fill: var(--surface);
+  stroke: var(--system);
+}
+
+.swatch-shape {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.4;
+}
+
+.swatch-edge {
+  stroke: var(--edge);
+  stroke-width: 1.6;
+}
+
+.swatch-edge.async {
+  stroke-dasharray: 4 3;
+}
+
+.swatch-head {
+  fill: var(--edge);
+}
+
+.swatch-badge {
+  fill: var(--accent);
+}
+
+.swatch-badge-text {
+  fill: var(--on-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.legend-hint {
+  margin: 10px 0 0;
+  color: var(--text-muted);
+}
+
+.flowbar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  width: min(600px, calc(100% - 32px));
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  z-index: 5;
+}
+
+.flow-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flow-title {
+  min-width: 0;
+}
+
+.flow-count {
+  margin-left: 8px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.flow-controls {
+  display: flex;
+  gap: 6px;
+}
+
+.flow-controls button[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.step-text {
+  margin: 8px 0 0;
+  font-weight: 600;
+}
+
+.step-sub {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.step-sub:empty {
+  display: none;
+}
+
+.step-dots {
+  display: flex;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0 0 2px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.step-dots button {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 13px;
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.step-dots button.kind-internal,
+.step-dots button.kind-hidden {
+  border-style: dashed;
+}
+
+.step-dots button[aria-current="step"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.stage.panel-open .flowbar {
+  left: 16px;
+  transform: none;
+  width: min(600px, calc(100% - 428px));
+}
+
+.stage.panel-open .zoom {
+  right: 412px;
+}
+
+.stage.flow-open .legend {
+  bottom: 16px;
+}
+
+.panel {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  bottom: 12px;
+  width: 380px;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  z-index: 6;
+  overflow: hidden;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.panel-head h2 {
+  margin: 6px 0 0;
+  font-size: 18px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.panel-tech {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.panel-tech:empty {
+  display: none;
+}
+
+.icon-button {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 16px 18px;
+  overscroll-behavior: contain;
+}
+
+.panel-body p {
+  margin: 0 0 10px;
+}
+
+.panel-body .lead {
+  font-size: 14.5px;
+}
+
+.panel-body .muted {
+  color: var(--text-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 11px;
+  background: var(--kind-fill);
+  color: var(--kind);
+  border: 1px solid var(--kind);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.chip.plain {
+  --kind: var(--text-muted);
+  --kind-fill: var(--surface-muted);
+}
+
+.chip.inferred {
+  border-style: dashed;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.facts dt {
+  color: var(--text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin: 0 0 14px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.notice {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-left: 3px dashed var(--border-strong);
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.panel-body details {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}
+
+.panel-body summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 4px 0;
+  list-style-position: outside;
+}
+
+.panel-body summary .count {
+  color: var(--text-muted);
+  font-weight: 400;
+  margin-left: 6px;
+}
+
+.items {
+  margin: 6px 0 4px;
+  padding-left: 18px;
+}
+
+.items li {
+  margin: 3px 0;
+  overflow-wrap: anywhere;
+}
+
+.items.plain {
+  padding-left: 0;
+  list-style: none;
+}
+
+.items .hidden-item {
+  display: none;
+}
+
+.items.expanded .hidden-item {
+  display: list-item;
+}
+
+.items.plain.expanded .hidden-item {
+  display: block;
+}
+
+.more-toggle {
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rel-row {
+  display: grid;
+  gap: 1px;
+  padding: 6px 0;
+}
+
+.rel-row + .rel-row {
+  border-top: 1px dashed var(--border);
+}
+
+.rel-row > button {
+  justify-self: start;
+}
+
+.rel-row .rel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.rel-row .rel-dir {
+  color: var(--text-muted);
+  font-size: 12px;
+  min-width: 2.5em;
+}
+
+.link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.rel-row .rel-label {
+  font-size: 13px;
+}
+
+.rel-row .rel-tech {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.tooltip {
+  position: fixed;
+  max-width: 320px;
+  padding: 10px 12px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.tooltip .tip-title {
+  font-weight: 700;
+}
+
+.tooltip .tip-meta {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.tooltip p {
+  margin: 6px 0 0;
+}
+
+.tooltip .facts {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+}
+
+.tooltip ul {
+  margin: 6px 0 0;
+  padding-left: 16px;
+}
+
+.tooltip li + li {
+  margin-top: 4px;
+}
+
+.tooltip .tip-hint {
+  margin-top: 8px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.noscript {
+  padding: 16px;
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    padding: 10px 16px 8px;
+  }
+
+  .heading h1 {
+    font-size: 16px;
+  }
+
+  .toolbar {
+    justify-content: flex-start;
+  }
+
+  .flow-picker {
+    flex: 1 1 150px;
+  }
+
+  .flow-picker select {
+    flex: 1;
+    max-width: none;
+    width: 100%;
+  }
+
+  .tool,
+  .segmented button {
+    padding: 0 10px;
+  }
+
+  .view-kind {
+    display: none;
+  }
+
+  .panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    max-height: 62%;
+    border-radius: 14px 14px 0 0;
+    border-bottom: 0;
+  }
+
+  .stage.panel-open .zoom {
+    right: 16px;
+  }
+
+  .stage.panel-open .flowbar {
+    display: none;
+  }
+
+  .flowbar {
+    left: 16px;
+    right: 16px;
+    transform: none;
+    width: auto;
+    padding: 10px 12px;
+  }
+
+  .legend {
+    left: 16px;
+    right: 16px;
+    width: auto;
+    max-height: 60%;
+    z-index: 7;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="heading">
+      <h1 id="model-title">C4 Architecture skill</h1>
+      <p class="scope"><span id="model-scope">The c4-architecture agent skill itself: its guide, the Node.js build CLI, and the interactive page it generates, from a JSON model to a reader stepping through a flow.</span><span id="model-source" class="source"></span></p>
+    </div>
+    <div class="toolbar">
+      <label class="flow-picker">
+        <span>Flow</span>
+        <select id="flow-select">
+          <option value="">None</option>
+        </select>
+      </label>
+      <div class="segmented" role="group" aria-label="Show as">
+        <button type="button" id="mode-diagram" aria-pressed="true">Diagram</button>
+        <button type="button" id="mode-sequence" aria-pressed="false">Sequence</button>
+      </div>
+      <button type="button" id="labels-toggle" class="tool toggle" aria-pressed="false" title="Show a label on every line" hidden>All labels</button>
+      <button type="button" id="legend-toggle" class="tool" aria-expanded="false" aria-controls="legend">Legend</button>
+      <button type="button" id="theme-toggle" class="tool" aria-label="Colour theme: automatic">Auto</button>
+    </div>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol id="crumbs"></ol>
+      <span id="view-kind" class="view-kind"></span>
+    </nav>
+  </header>
+  <main class="stage" id="stage">
+    <svg id="canvas" class="canvas" tabindex="0" aria-label="Architecture diagram. Drag or use the arrow keys to pan, scroll or press plus and minus to zoom, 0 to fit.">
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="arrow-fill" d="M0,1 L9,5 L0,9 z"/></marker>
+        <marker id="arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path class="arrow-fill active" d="M0,1 L9,5 L0,9 z"/></marker>
+        <marker id="arrow-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path class="arrow-line" d="M1,1 L9,5 L1,9"/></marker>
+        <marker id="arrow-open-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto"><path class="arrow-line active" d="M1,1 L9,5 L1,9"/></marker>
+      </defs>
+      <g id="viewport"></g>
+    </svg>
+    <div class="zoom" role="group" aria-label="Zoom">
+      <button type="button" id="zoom-out" aria-label="Zoom out">&minus;</button>
+      <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" id="zoom-fit">Fit</button>
+    </div>
+    <section id="legend" class="legend" aria-label="Legend" tabindex="0" hidden>
+      <h2>Legend</h2>
+      <ul class="legend-list">
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><rect class="swatch kind-person" x="1" y="1" width="26" height="16" rx="6"/></svg>Person</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><rect class="swatch kind-system" x="1" y="1" width="26" height="16" rx="4"/></svg>Software system</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><rect class="swatch kind-container" x="1" y="1" width="26" height="16" rx="4"/></svg>Container</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><rect class="swatch kind-component" x="1" y="1" width="26" height="16" rx="4"/></svg>Component</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><rect class="swatch external" x="1" y="1" width="26" height="16" rx="4"/></svg>External, outside this codebase</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><rect class="swatch inferred" x="1" y="1" width="26" height="16" rx="4"/></svg>Dashed border: inferred, not confirmed in code</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><rect class="swatch stacked" x="5" y="5" width="22" height="12" rx="3"/><rect class="swatch kind-system" x="1" y="1" width="22" height="12" rx="3"/></svg>Stacked: double-click or double-tap to open</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><path class="swatch-shape" d="M3,5 A11,3.5 0 0 1 25,5 L25,13 A11,3.5 0 0 1 3,13 Z M3,5 A11,3.5 0 0 0 25,5"/></svg>Database</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><rect class="swatch-shape" x="2" y="4" width="24" height="10" rx="5"/><path class="swatch-shape" d="M9,4 V14 M14,4 V14 M19,4 V14"/></svg>Queue</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><rect class="swatch-shape" x="2" y="2" width="24" height="14" rx="2"/><path class="swatch-shape" d="M2,6 H26"/></svg>Web app</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><rect class="swatch-shape" x="9" y="1" width="10" height="16" rx="2"/><path class="swatch-shape" d="M12,14 H16"/></svg>Mobile app</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><path class="swatch-edge" d="M2,9 H24"/><path class="swatch-head" d="M20,5 L26,9 L20,13 z"/></svg>Calls or uses</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><path class="swatch-edge async" d="M2,9 H24"/><path class="swatch-head" d="M20,5 L26,9 L20,13 z"/></svg>Dashed line: asynchronous</li>
+        <li><svg viewBox="0 0 28 18" aria-hidden="true"><circle class="swatch-badge" cx="14" cy="9" r="8"/><text class="swatch-badge-text" x="14" y="12.5" text-anchor="middle">2</text></svg>Flow step number</li>
+      </ul>
+      <p class="legend-hint">Hover or focus a box for its summary. Click for details. Esc goes back up a level. In a busy view, hover a line or select a box to read its labels.</p>
+    </section>
+    <section id="flowbar" class="flowbar" aria-label="Flow" hidden>
+      <div class="flow-head">
+        <div class="flow-title">
+          <strong id="flow-name"></strong>
+          <span id="flow-count" class="flow-count"></span>
+        </div>
+        <div class="flow-controls">
+          <button type="button" id="step-prev" aria-label="Previous step">&lsaquo; Previous</button>
+          <button type="button" id="step-play" aria-label="Play the flow">Play</button>
+          <button type="button" id="step-next" aria-label="Next step">Next &rsaquo;</button>
+        </div>
+      </div>
+      <p id="step-text" class="step-text" aria-live="polite"></p>
+      <p id="step-sub" class="step-sub"></p>
+      <ol id="step-dots" class="step-dots" aria-label="Steps"></ol>
+    </section>
+    <aside id="panel" class="panel" aria-labelledby="panel-title" hidden>
+      <div class="panel-head">
+        <div class="panel-heading">
+          <div id="panel-chips" class="chips"></div>
+          <h2 id="panel-title"></h2>
+          <p id="panel-tech" class="panel-tech"></p>
+        </div>
+        <button type="button" id="panel-close" class="icon-button" aria-label="Close details">&times;</button>
+      </div>
+      <div id="panel-body" class="panel-body"></div>
+    </aside>
+    <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+    <noscript><p class="noscript">This page needs JavaScript to draw the architecture diagram.</p></noscript>
+  </main>
+</div>
+<script type="application/json" id="c4-model">{"title":"C4 Architecture skill","scope":"The c4-architecture agent skill itself: its guide, the Node.js build CLI, and the interactive page it generates, from a JSON model to a reader stepping through a flow.","source":{"repository":"agents","commit":"1595e98"},"elements":[{"id":"agent","kind":"person","name":"Coding agent","description":"Reads a codebase and writes its C4 model","summary":"An AI coding agent that loads the skill when a user asks how a system is built. It gathers evidence, writes the JSON model, runs the builder, and checks the page in a browser.","facts":{"Trigger":"Architecture, system-map or flow questions","Writes":"JSON only, never the HTML"},"source":[{"path":"skills/c4-architecture/SKILL.md","line":3},{"path":"skills/c4-architecture/SKILL.md","line":31}]},{"id":"reader","kind":"person","name":"Architecture reader","description":"Explores the generated page in a browser","summary":"An engineer, reviewer or new team member who opens the page to learn how a system is built. They drill down, hover for facts, and step through flows.","facts":{"Needs":"Any modern browser","Network":"None; the page is self-contained"},"source":[{"path":"skills/c4-architecture/SKILL.md","line":10}]},{"id":"c4","kind":"system","name":"C4 Architecture skill","description":"Turns a JSON model into an interactive C4 page","summary":"An agent skill with a Markdown guide, a dependency-free Node.js builder, and a browser viewer. The agent writes only the model; the builder validates it and inlines everything into one static HTML file.","facts":{"Build runtime":"Node.js 18 or later","Install step":"None","Output":"One self-contained HTML file"},"details":[{"title":"Design rules","items":["The model is the only source; never edit the generated HTML","The same model always gives byte-identical output","Model text is escaped and rendered only as text","The page makes no network requests"]}],"source":[{"path":"skills/c4-architecture/SKILL.md","line":6},{"path":"skills/c4-architecture/references/model-format.md","line":174}]},{"id":"target","kind":"system","name":"Target codebase","external":true,"description":"The repository being modelled","summary":"Any repository the user names. The agent reads its deploy files, manifests, entrypoints and clients, and records path and line evidence for each element.","details":[{"title":"Evidence the agent reads","items":["Compose, Kubernetes, Helm, Terraform and Dockerfiles","Workspace manifests such as package.json, go.mod and pyproject.toml","Entrypoints, HTTP routers, consumers and schedulers","Environment variables and SDK clients","Database clients, migrations and ORM models","README and ADRs, confirmed against code"]}],"source":[{"path":"skills/c4-architecture/SKILL.md","line":35}]},{"id":"c4.guide","kind":"container","parent":"c4","name":"Skill guide","technology":"Markdown","description":"Workflow, C4 levels and the model format","summary":"SKILL.md tells the agent when to use the skill and gives the seven workflow steps. references/model-format.md defines every key, rule and warning, and how views are derived.","facts":{"Files":"SKILL.md, references/model-format.md","Loaded by":"The agent harness"},"details":[{"title":"Workflow","items":["1. Scope","2. Evidence","3. Model","4. Flows","5. Build","6. Look at it","7. Report"]},{"title":"Mistakes it prevents","items":["Source folders drawn as containers","Drawing what the docs claim without checking the code","A flow that skips a hop","A component view with 30 boxes","Editing the generated HTML"]}],"source":[{"path":"skills/c4-architecture/SKILL.md","line":31},{"path":"skills/c4-architecture/SKILL.md","line":81},{"path":"skills/c4-architecture/references/model-format.md","line":1}]},{"id":"c4.model","kind":"container","parent":"c4","name":"C4 model","technology":"JSON","shape":"database","description":"Elements, relationships and flows: the source of truth","summary":"One JSON file per model, usually docs/architecture/c4-model.json in the target repository. It is committed with the page. Every object rejects unknown keys, so a typo is an error.","facts":{"Default path":"docs/architecture/c4-model.json","Required keys":"title, scope, elements, relationships"},"details":[{"title":"Data owned","items":["Elements: person, system, container, component","Relationships, with optional ids","Flows with ordered steps","Optional source repository and commit"]},{"title":"Rules","items":["Ids are unique across elements, relationships and flows","Containers sit in systems; components sit in containers","Each flow step follows a modelled relationship"]}],"source":[{"path":"skills/c4-architecture/SKILL.md","line":21},{"path":"skills/c4-architecture/references/model-format.md","line":19}]},{"id":"c4.cli","kind":"container","parent":"c4","name":"Build CLI","technology":"Node.js 18+, ES modules","description":"Validates a model and writes the page","summary":"Run as node scripts/build.mjs \u003cmodel.json\u003e -o \u003cpage.html\u003e. It uses only Node built-ins, so there is nothing to install. With --check it validates without writing anything.","facts":{"Exit codes":"0 valid · 1 invalid · 2 usage","Dependencies":"None; node: built-ins only"},"details":[{"title":"Interface","items":["-o, --output \u003cpage.html\u003e","--check validates only","-h, --help prints usage"]},{"title":"Guards","items":["Refuses an output path that is the model file, including a link to it","Writes nothing when any error is found"]}],"source":[{"path":"skills/c4-architecture/scripts/build.mjs","line":8},{"path":"skills/c4-architecture/scripts/build.mjs","line":32}]},{"id":"c4.assets","kind":"container","parent":"c4","name":"Viewer assets","technology":"HTML, CSS, JavaScript","description":"Page template, styles, viewer and vendored dagre","summary":"The files the builder inlines into every page. The viewer is plain browser JavaScript. Dagre is vendored unchanged, with its MIT licence and a recorded SHA-256.","facts":{"Viewer":"viewer.js, 1,506 lines","Styles":"viewer.css, light and dark themes","Layout library":"@dagrejs/dagre 3.1.4"},"details":[{"title":"Files","items":["assets/viewer/template.html","assets/viewer/viewer.css","assets/viewer/viewer.js","assets/vendor/dagre.min.js","assets/vendor/LICENSE","assets/vendor/README.md"]}],"source":[{"path":"skills/c4-architecture/assets/viewer/template.html","line":1},{"path":"skills/c4-architecture/assets/vendor/README.md","line":5}]},{"id":"c4.page","kind":"container","parent":"c4","name":"Architecture page","technology":"Static HTML, SVG, browser JavaScript","shape":"webapp","description":"Self-contained interactive C4 viewer","summary":"The generated architecture.html. The model is embedded as escaped JSON. The viewer derives each view on demand, lays it out with dagre, and keeps the view, flow, step and selection in the URL hash.","facts":{"Network":"No external requests","Opens":"From disk or any static host","State":"URL hash: view, flow, step, mode, sel","Theme":"Auto, light or dark"},"details":[{"title":"Interactions","items":["Double-click a stacked box to drill down","Esc goes up a level","Hover or focus a box for its tooltip; click it for the panel","Flow picker with Previous, Next and Play","Diagram or sequence view","Drag, scroll or use the keys to pan and zoom"]}],"source":[{"path":"skills/c4-architecture/assets/viewer/template.html","line":106},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":583}]},{"id":"c4.cli.entry","kind":"component","parent":"c4.cli","name":"CLI entry","technology":"build.mjs","description":"Parses arguments, reads the model, writes the page","summary":"main() parses the arguments, reads and parses the JSON, runs the validator, prints warnings and errors, and writes the HTML. It sets process.exitCode instead of calling process.exit.","facts":{"File":"scripts/build.mjs"},"source":[{"path":"skills/c4-architecture/scripts/build.mjs","line":43},{"path":"skills/c4-architecture/scripts/build.mjs","line":94}]},{"id":"c4.cli.validate","kind":"component","parent":"c4.cli","name":"Model validator","technology":"validate.mjs","description":"Checks keys, hierarchy, references and flow steps","summary":"validateModel() collects every error with its JSON path and id. When there are none, it derives every view to produce warnings. It suggests the nearest key name for a typo.","facts":{"File":"scripts/validate.mjs","View size limit":"15 elements before a warning"},"details":[{"title":"Errors","items":["Unknown keys, with a did-you-mean hint","Bad id pattern or a duplicate id","Wrong parent kind","A relationship to a missing element, or between an element and its own ancestor","A flow step with no matching relationship","An ambiguous step without a relationship id"]},{"title":"Warnings","items":["A view with more than 15 elements","An element with no relationships","Inferred elements, listed by id","A relationship hidden because its endpoint has children"]}],"source":[{"path":"skills/c4-architecture/scripts/validate.mjs","line":57},{"path":"skills/c4-architecture/scripts/validate.mjs","line":311}]},{"id":"c4.cli.derive","kind":"component","parent":"c4.cli","name":"View derivation","technology":"derive.mjs","description":"Derives views and lifts relationships and flows","summary":"Pure functions shared by the builder and the page. They index the model, list the views, lift each relationship to the right level, merge parallel edges, and lift flow steps.","facts":{"File":"scripts/derive.mjs","Dense view":"More than 14 edges","Imports":"None, so it can be inlined"},"details":[{"title":"Functions","items":["indexModel","viewFoci","liftEndpoint","deriveView","findStepRelationship","liftFlow"]}],"source":[{"path":"skills/c4-architecture/scripts/derive.mjs","line":68},{"path":"skills/c4-architecture/scripts/derive.mjs","line":124}]},{"id":"c4.cli.page","kind":"component","parent":"c4.cli","name":"Page assembler","technology":"page.mjs","description":"Inlines the model, viewer and dagre into one HTML file","summary":"buildHtml() fills the template tokens. It escapes text for HTML, embeds the model as JSON with markup characters escaped, strips export from derive.mjs, and refuses any script that could close its own tag.","facts":{"File":"scripts/page.mjs","Page title":"First two to four words of the model title"},"details":[{"title":"Safety","items":["escapeHtml for the title, heading and scope","embedJson escapes \u003c, \u003e, \u0026, U+2028 and U+2029","inlineScript rejects \u003c/script, \u003c!-- and \u003cscript","derive.mjs must not import or re-export"]}],"source":[{"path":"skills/c4-architecture/scripts/page.mjs","line":54},{"path":"skills/c4-architecture/scripts/page.mjs","line":31}]},{"id":"c4.page.state","kind":"component","parent":"c4.page","name":"State and navigation","technology":"viewer.js","description":"Owns the view state and syncs it with the URL hash","summary":"Parses the embedded model on load and holds the focus, selection, flow, step, mode and labels. navigate() writes the hash; the hashchange handler reads it back and calls update(), which re-renders only when the view or mode changes.","facts":{"State keys":"focus, selected, flow, step, mode, labels","Back button":"Works; drilling down pushes history"},"source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":2},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":615},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1090},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1500}]},{"id":"c4.page.derive","kind":"component","parent":"c4.page","name":"View derivation","technology":"derive.mjs, inlined","description":"The same derivation code the builder runs","summary":"page.mjs inlines derive.mjs into the page, so the page and the validator always agree on what each view shows. getView() caches each derived view.","source":[{"path":"skills/c4-architecture/scripts/page.mjs","line":47},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":89}]},{"id":"c4.page.render","kind":"component","parent":"c4.page","name":"Renderer","technology":"SVG","description":"Draws the diagram and the sequence view","summary":"renderDiagram() measures and wraps text, builds a compound dagre graph with boundaries, and draws boxes, shapes and edges. renderSequence() draws the flow's participants as lifelines. Dense views switch to compact boxes.","facts":{"Box width":"240 px; 200 px when dense","Shapes":"default, database, queue, webapp, mobile, person"},"source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":279},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":325},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":400}]},{"id":"c4.page.dagre","kind":"component","parent":"c4.page","name":"Dagre layout","technology":"@dagrejs/dagre 3.1.4","description":"Layered graph layout for nodes, boundaries and edges","summary":"The vendored browser build, inlined with its MIT licence. The renderer gives it a compound multigraph and reads back node positions and edge points.","facts":{"Licence":"MIT","SHA-256":"413e0ebe…feaaf61"},"source":[{"path":"skills/c4-architecture/assets/vendor/README.md","line":5},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":298}]},{"id":"c4.page.flows","kind":"component","parent":"c4.page","name":"Flow player","technology":"viewer.js","description":"Steps, plays and highlights a flow","summary":"Lifts the chosen flow into the current view, groups hidden and internal steps, and highlights the active edge with a moving dot. Play advances one segment every 1.7 seconds. The flow bar shows the step text, data and step dots.","facts":{"Play interval":"1.7 s","Reduced motion":"No moving dot"},"source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":660},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":682},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":723},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":867}]},{"id":"c4.page.panel","kind":"component","parent":"c4.page","name":"Details panel and tooltips","technology":"viewer.js","description":"Shows summary, facts, details, evidence and relations","summary":"Tooltips show an element's summary and facts on hover or focus. The panel adds the details sections, source evidence, incoming and outgoing relationships, and the flows the element takes part in.","facts":{"Long lists":"Collapse after four items"},"source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":999},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1034},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1132}]},{"id":"c4.page.input","kind":"component","parent":"c4.page","name":"Input and controls","technology":"DOM events","description":"Pointer, touch, keyboard and toolbar handling","summary":"Handles click, double-click, double-tap, drag, wheel zoom and keyboard shortcuts. It also wires the toolbar: flow picker, diagram or sequence, labels, legend, theme and zoom.","facts":{"Double-tap window":"300 ms","Zoom range":"0.15× to 3×"},"source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1271},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1375},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1405},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1480}]}],"relationships":[{"from":"agent","to":"c4.guide","label":"Follows the workflow and model rules","technology":"Skill loading","source":[{"path":"skills/c4-architecture/SKILL.md","line":47}]},{"from":"agent","to":"target","label":"Reads code and configuration for evidence","technology":"File reads","source":[{"path":"skills/c4-architecture/SKILL.md","line":35}]},{"from":"agent","to":"c4.model","label":"Writes elements, relationships and flows","technology":"JSON","source":[{"path":"skills/c4-architecture/SKILL.md","line":47}]},{"from":"agent","to":"c4.cli.entry","label":"Runs the builder","technology":"node build.mjs","source":[{"path":"skills/c4-architecture/SKILL.md","line":63}]},{"from":"c4.cli.entry","to":"c4.model","label":"Reads and parses the model","technology":"fs.readFileSync, JSON.parse","source":[{"path":"skills/c4-architecture/scripts/build.mjs","line":56},{"path":"skills/c4-architecture/scripts/build.mjs","line":64}]},{"from":"c4.cli.entry","to":"c4.cli.validate","label":"Validates the model","technology":"validateModel()","source":[{"path":"skills/c4-architecture/scripts/build.mjs","line":70}]},{"from":"c4.cli.entry","to":"c4.cli.derive","label":"Counts the views","technology":"viewFoci(indexModel())","source":[{"path":"skills/c4-architecture/scripts/build.mjs","line":78}]},{"from":"c4.cli.validate","to":"c4.cli.derive","label":"Derives every view for warnings","technology":"deriveView()","source":[{"path":"skills/c4-architecture/scripts/validate.mjs","line":315}]},{"from":"c4.cli.entry","to":"c4.cli.page","label":"Builds the HTML","technology":"buildHtml()","source":[{"path":"skills/c4-architecture/scripts/build.mjs","line":87}]},{"from":"c4.cli.page","to":"c4.assets","label":"Reads the template, styles, viewer and dagre","technology":"fs.readFileSync","source":[{"path":"skills/c4-architecture/scripts/page.mjs","line":8}]},{"from":"c4.cli.page","to":"c4.cli.derive","label":"Inlines the derivation source","technology":"Source text, export stripped","details":"page.mjs reads derive.mjs as text rather than importing it, so the browser runs exactly the code the validator ran.","source":[{"path":"skills/c4-architecture/scripts/page.mjs","line":48}]},{"from":"c4.cli.entry","to":"c4.page.state","label":"Writes the page with the model embedded","technology":"fs.writeFileSync","source":[{"path":"skills/c4-architecture/scripts/build.mjs","line":89},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":2}],"details":"The whole file is written at once; the model travels inside it as escaped JSON, which the state component parses on load."},{"from":"reader","to":"c4.page.input","label":"Clicks, double-clicks and presses keys","technology":"Mouse, touch, keyboard"},{"from":"reader","to":"c4.page.render","label":"Reads the diagram or sequence view","technology":"SVG"},{"from":"reader","to":"c4.page.flows","label":"Follows the active step","technology":"Flow bar, highlighted edge"},{"from":"c4.page.input","to":"c4.page.state","label":"Changes the view, selection or flow","technology":"drill(), goUp(), navigate()","source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1375},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1489}]},{"from":"c4.page.input","to":"c4.page.flows","label":"Steps or plays the flow","technology":"goToSegment(), startPlay()","source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1484}]},{"from":"c4.page.input","to":"c4.page.panel","label":"Shows tooltips on hover and focus","technology":"showTooltip()","source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1390}]},{"from":"c4.page.state","to":"c4.page.derive","label":"Gets the view for the focus","technology":"getView() → deriveView()","source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":89}]},{"from":"c4.page.state","to":"c4.page.render","label":"Re-renders when the view or mode changes","technology":"renderDiagram(), renderSequence()","source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1106}]},{"from":"c4.page.state","to":"c4.page.flows","label":"Refreshes the flow bar and highlights","technology":"renderFlowbar(), applyDiagramState()","source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1101},{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1113}]},{"from":"c4.page.state","to":"c4.page.panel","label":"Opens the panel for the selection","technology":"renderPanel()","source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":1102}]},{"from":"c4.page.render","to":"c4.page.dagre","label":"Lays out nodes, boundaries and edges","technology":"dagre.layout()","source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":298}]},{"from":"c4.page.flows","to":"c4.page.derive","label":"Lifts flow steps into the current view","technology":"liftFlow()","source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":662}]},{"from":"c4.page.flows","to":"c4.page.state","label":"Moves to a step","technology":"navigate({ step })","source":[{"path":"skills/c4-architecture/assets/viewer/viewer.js","line":673}]}],"flows":[{"id":"build","name":"Build a page from a model","description":"The agent runs the CLI; the model is validated and inlined with the viewer into one HTML file.","steps":[{"from":"agent","to":"c4.cli.entry","label":"node build.mjs c4-model.json -o architecture.html","data":"model path, output path"},{"from":"c4.cli.entry","to":"c4.model","label":"Read the file and JSON.parse it","data":"model text"},{"from":"c4.cli.entry","to":"c4.cli.validate","label":"validateModel(model)"},{"from":"c4.cli.validate","to":"c4.cli.derive","label":"deriveView() for every view","data":"view sizes, hidden edges"},{"from":"c4.cli.validate","to":"c4.cli.entry","label":"Return errors and warnings","data":"any error: exit 1, nothing written","reply":true},{"from":"c4.cli.entry","to":"c4.cli.derive","label":"viewFoci(indexModel(model))","data":"view count for the summary line"},{"from":"c4.cli.entry","to":"c4.cli.page","label":"buildHtml(model)"},{"from":"c4.cli.page","to":"c4.assets","label":"Read template, CSS, viewer.js and dagre"},{"from":"c4.cli.page","to":"c4.cli.derive","label":"Read derive.mjs source and strip export"},{"from":"c4.cli.page","to":"c4.cli.entry","label":"Return one HTML string","data":"model embedded as escaped JSON","reply":true},{"from":"c4.cli.entry","to":"c4.page.state","label":"Write architecture.html","data":"one self-contained file"}]},{"id":"drill","name":"Drill into a container","description":"A double-click changes the URL hash, and the page derives, lays out and draws the next level.","steps":[{"from":"reader","to":"c4.page.input","label":"Double-click the Build CLI box"},{"from":"c4.page.input","to":"c4.page.state","label":"drill('c4.cli') pushes #view=c4.cli","data":"new history entry"},{"from":"c4.page.state","to":"c4.page.derive","label":"getView('c4.cli') → deriveView()","data":"nodes, boundaries, lifted edges"},{"from":"c4.page.state","to":"c4.page.render","label":"update() calls renderDiagram(view)"},{"from":"c4.page.render","to":"c4.page.dagre","label":"dagre.layout(graph)","data":"node positions, edge points"},{"from":"c4.page.render","to":"reader","label":"Draw the components inside the container boundary","reply":true}]},{"id":"step","name":"Step through a flow","description":"The flow player lifts each step into the current view and keeps the step in the URL.","steps":[{"from":"reader","to":"c4.page.input","label":"Choose a flow in the picker"},{"from":"c4.page.input","to":"c4.page.state","label":"navigate({ flow, step: 0 })","data":"#flow=build\u0026step=1"},{"from":"c4.page.state","to":"c4.page.flows","label":"renderFlowbar() and applyDiagramState()","data":"step 1 highlighted"},{"from":"reader","to":"c4.page.input","label":"Press Next or Play"},{"from":"c4.page.input","to":"c4.page.flows","label":"goToSegment(current + 1)"},{"from":"c4.page.flows","to":"c4.page.derive","label":"liftFlow(index, view, flow)","data":"segments: step, internal, hidden"},{"from":"c4.page.flows","to":"c4.page.state","label":"navigate({ step })","data":"#flow=build\u0026step=2"},{"from":"c4.page.state","to":"c4.page.flows","label":"update() highlights the new step"},{"from":"c4.page.flows","to":"reader","label":"Highlight the edge and animate a dot along it","reply":true}]}]}</script>
+<script>
+/*! @dagrejs/dagre, MIT License
+
+Copyright (c) 2012-2014 Chris Pettitt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+"use strict";var dagre=(()=>{var J=Object.defineProperty;var Mn=Object.getOwnPropertyDescriptor;var Pn=Object.getOwnPropertyNames;var Fn=Object.prototype.hasOwnProperty;var Dn=(e,n,t)=>n in e?J(e,n,{enumerable:!0,configurable:!0,writable:!0,value:t}):e[n]=t;var je=(e,n)=>{for(var t in n)J(e,t,{get:n[t],enumerable:!0})},An=(e,n,t,r)=>{if(n&&typeof n=="object"||typeof n=="function")for(let o of Pn(n))!Fn.call(e,o)&&o!==t&&J(e,o,{get:()=>n[o],enumerable:!(r=Mn(n,o))||r.enumerable});return e};var Vn=e=>An(J({},"__esModule",{value:!0}),e);var Re=(e,n,t)=>Dn(e,typeof n!="symbol"?n+"":n,t);var Ir={};je(Ir,{Graph:()=>T,debug:()=>de,default:()=>Rr,graphlib:()=>ee,layout:()=>ae,util:()=>Tr,version:()=>re});var ee={};je(ee,{Graph:()=>T,alg:()=>H});var Yn=Object.defineProperty,Me=(e,n)=>{for(var t in n)Yn(e,t,{get:n[t],enumerable:!0})},Z=class{constructor(e){this._isDirected=!0,this._isMultigraph=!1,this._isCompound=!1,this._nodes={},this._in={},this._preds={},this._out={},this._sucs={},this._edgeObjs={},this._edgeLabels={},this._nodeCount=0,this._edgeCount=0,this._defaultNodeLabelFn=()=>{},this._defaultEdgeLabelFn=()=>{},e&&(this._isDirected="directed"in e?e.directed:!0,this._isMultigraph="multigraph"in e?e.multigraph:!1,this._isCompound="compound"in e?e.compound:!1),this._isCompound&&(this._parent={},this._children={},this._children["\0"]={})}isDirected(){return this._isDirected}isMultigraph(){return this._isMultigraph}isCompound(){return this._isCompound}setGraph(e){return this._label=e,this}graph(){return this._label}setDefaultNodeLabel(e){return typeof e!="function"?this._defaultNodeLabelFn=()=>e:this._defaultNodeLabelFn=e,this}nodeCount(){return this._nodeCount}nodes(){return Object.keys(this._nodes)}sources(){return this.nodes().filter(e=>Object.keys(this._in[e]).length===0)}sinks(){return this.nodes().filter(e=>Object.keys(this._out[e]).length===0)}setNodes(e,n){return e.forEach(t=>{n!==void 0?this.setNode(t,n):this.setNode(t)}),this}setNode(e,n){return e in this._nodes?(arguments.length>1&&(this._nodes[e]=n),this):(this._nodes[e]=arguments.length>1?n:this._defaultNodeLabelFn(e),this._isCompound&&(this._parent[e]="\0",this._children[e]={},this._children["\0"][e]=!0),this._in[e]={},this._preds[e]={},this._out[e]={},this._sucs[e]={},++this._nodeCount,this)}node(e){return this._nodes[e]}hasNode(e){return e in this._nodes}removeNode(e){if(e in this._nodes){let n=t=>this.removeEdge(this._edgeObjs[t]);delete this._nodes[e],this._isCompound&&(this._removeFromParentsChildList(e),delete this._parent[e],this.children(e).forEach(t=>{this.setParent(t)}),delete this._children[e]),Object.keys(this._in[e]).forEach(n),delete this._in[e],delete this._preds[e],Object.keys(this._out[e]).forEach(n),delete this._out[e],delete this._sucs[e],--this._nodeCount}return this}setParent(e,n){if(!this._isCompound)throw new Error("Cannot set parent in a non-compound graph");if(n===void 0)n="\0";else{n+="";for(let t=n;t!==void 0;t=this.parent(t))if(t===e)throw new Error("Setting "+n+" as parent of "+e+" would create a cycle");this.setNode(n)}return this.setNode(e),this._removeFromParentsChildList(e),this._parent[e]=n,this._children[n][e]=!0,this}parent(e){if(this._isCompound){let n=this._parent[e];if(n!=="\0")return n}}children(e="\0"){if(this._isCompound){let n=this._children[e];if(n)return Object.keys(n)}else{if(e==="\0")return this.nodes();if(this.hasNode(e))return[]}return[]}predecessors(e){let n=this._preds[e];if(n)return Object.keys(n)}successors(e){let n=this._sucs[e];if(n)return Object.keys(n)}neighbors(e){let n=this.predecessors(e);if(n){let t=new Set(n),r=this.successors(e);if(r)for(let o of r)t.add(o);return Array.from(t.values())}}isLeaf(e){var n;let t;return this.isDirected()?t=this.successors(e):t=this.neighbors(e),((n=t==null?void 0:t.length)!=null?n:0)===0}filterNodes(e){let n=new this.constructor({directed:this._isDirected,multigraph:this._isMultigraph,compound:this._isCompound});n.setGraph(this.graph()),Object.entries(this._nodes).forEach(([o,i])=>{e(o)&&n.setNode(o,i)}),Object.values(this._edgeObjs).forEach(o=>{n.hasNode(o.v)&&n.hasNode(o.w)&&n.setEdge(o,this.edge(o))});let t={},r=o=>{let i=this.parent(o);return!i||n.hasNode(i)?(t[o]=i,i):i in t?t[i]:r(i)};return this._isCompound&&n.nodes().forEach(o=>n.setParent(o,r(o))),n}setDefaultEdgeLabel(e){return typeof e!="function"?this._defaultEdgeLabelFn=()=>e:this._defaultEdgeLabelFn=e,this}edgeCount(){return this._edgeCount}edges(){return Object.values(this._edgeObjs)}setPath(e,n){return e.reduce((t,r)=>(n!==void 0?this.setEdge(t,r,n):this.setEdge(t,r),r)),this}setEdge(e,n,t,r){let o,i,s,a,l=!1;typeof e=="object"&&e!==null&&"v"in e?(o=e.v,i=e.w,s=e.name,arguments.length===2&&(a=n,l=!0)):(o=e,i=n,s=r,arguments.length>2&&(a=t,l=!0)),o=""+o,i=""+i,s!==void 0&&(s=""+s);let u=z(this._isDirected,o,i,s);if(u in this._edgeLabels)return l&&(this._edgeLabels[u]=a),this;if(s!==void 0&&!this._isMultigraph)throw new Error("Cannot set a named edge when isMultigraph = false");this.setNode(o),this.setNode(i),this._edgeLabels[u]=l?a:this._defaultEdgeLabelFn(o,i,s);let d=Bn(this._isDirected,o,i,s);return o=d.v,i=d.w,Object.freeze(d),this._edgeObjs[u]=d,Ie(this._preds[i],o),Ie(this._sucs[o],i),this._in[i][u]=d,this._out[o][u]=d,this._edgeCount++,this}edge(e,n,t){let r=arguments.length===1?le(this._isDirected,e):z(this._isDirected,e,n,t);return this._edgeLabels[r]}edgeAsObj(e,n,t){let r=arguments.length===1?this.edge(e):this.edge(e,n,t);return typeof r!="object"||r===null?{label:r}:r}hasEdge(e,n,t){return(arguments.length===1?le(this._isDirected,e):z(this._isDirected,e,n,t))in this._edgeLabels}removeEdge(e,n,t){let r=arguments.length===1?le(this._isDirected,e):z(this._isDirected,e,n,t),o=this._edgeObjs[r];if(o){let i=o.v,s=o.w;delete this._edgeLabels[r],delete this._edgeObjs[r],Se(this._preds[s],i),Se(this._sucs[i],s),delete this._in[s][r],delete this._out[i][r],this._edgeCount--}return this}inEdges(e,n){return this.isDirected()?this.filterEdges(this._in[e],e,n):this.nodeEdges(e,n)}outEdges(e,n){return this.isDirected()?this.filterEdges(this._out[e],e,n):this.nodeEdges(e,n)}nodeEdges(e,n){if(e in this._nodes)return this.filterEdges({...this._in[e],...this._out[e]},e,n)}_removeFromParentsChildList(e){delete this._children[this._parent[e]][e]}filterEdges(e,n,t){if(!e)return;let r=Object.values(e);return t?r.filter(o=>o.v===n&&o.w===t||o.v===t&&o.w===n):r}};function Ie(e,n){e[n]?e[n]++:e[n]=1}function Se(e,n){e[n]!==void 0&&!--e[n]&&delete e[n]}function z(e,n,t,r){let o=""+n,i=""+t;if(!e&&o>i){let s=o;o=i,i=s}return o+""+i+""+(r===void 0?"\0":r)}function Bn(e,n,t,r){let o=""+n,i=""+t;if(!e&&o>i){let a=o;o=i,i=a}let s={v:o,w:i};return r&&(s.name=r),s}function le(e,n){return z(e,n.v,n.w,n.name)}var Wn={};Me(Wn,{read:()=>qn,write:()=>Xn});function Xn(e){let n={options:{directed:e.isDirected(),multigraph:e.isMultigraph(),compound:e.isCompound()},nodes:zn(e),edges:Hn(e)},t=e.graph();return t!==void 0&&(n.value=structuredClone(t)),n}function zn(e){return e.nodes().map(n=>{let t=e.node(n),r=e.parent(n),o={v:n};return t!==void 0&&(o.value=t),r!==void 0&&(o.parent=r),o})}function Hn(e){return e.edges().map(n=>{let t=e.edge(n),r={v:n.v,w:n.w};return n.name!==void 0&&(r.name=n.name),t!==void 0&&(r.value=t),r})}function qn(e){let n=new Z(e.options);return e.value!==void 0&&n.setGraph(e.value),e.nodes.forEach(t=>{n.setNode(t.v,t.value),t.parent&&n.setParent(t.v,t.parent)}),e.edges.forEach(t=>{n.setEdge({v:t.v,w:t.w,name:t.name},t.value)}),n}var H={};Me(H,{CycleException:()=>Q,bellmanFord:()=>Pe,components:()=>Jn,dijkstra:()=>K,dijkstraAll:()=>Zn,findCycles:()=>et,floydWarshall:()=>tt,isAcyclic:()=>ot,postorder:()=>st,preorder:()=>at,prim:()=>dt,shortestPaths:()=>lt,tarjan:()=>De,topsort:()=>Ae});var $n=()=>1;function Pe(e,n,t,r){return Un(e,String(n),t||$n,r||function(o){var i;return(i=e.outEdges(o))!=null?i:[]})}function Un(e,n,t,r){let o={},i,s=0,a=e.nodes(),l=function(c){let f=o[c.v],h=o[c.w];if(!f||!h)return;let g=t(c);f.distance+g<h.distance&&(o[c.w]={distance:f.distance+g,predecessor:c.v},i=!0)},u=function(){a.forEach(function(c){r(c).forEach(function(f){let h=f.v===c?f.v:f.w,g=h===f.v?f.w:f.v;l({v:h,w:g})})})};a.forEach(function(c){let f=c===n?0:Number.POSITIVE_INFINITY;o[c]={distance:f,predecessor:""}});let d=a.length;for(let c=1;c<d&&(i=!1,s++,u(),!!i);c++);if(s===d-1&&(i=!1,u(),i))throw new Error("The graph contains a negative weight cycle");return o}function Jn(e){let n={},t=[],r;function o(i){var s,a;i in n||(n[i]=!0,r.push(i),(s=e.successors(i))==null||s.forEach(o),(a=e.predecessors(i))==null||a.forEach(o))}return e.nodes().forEach(function(i){r=[],o(i),r.length&&t.push(r)}),t}var Fe=class{constructor(){this._arr=[],this._keyIndices={}}size(){return this._arr.length}keys(){return this._arr.map(e=>e.key)}has(e){return e in this._keyIndices}priority(e){let n=this._keyIndices[e];if(n!==void 0)return this._arr[n].priority}min(){if(this.size()===0)throw new Error("Queue underflow");return this._arr[0].key}add(e,n){let t=this._keyIndices,r=String(e);if(!(r in t)){let o=this._arr,i=o.length;return t[r]=i,o.push({key:r,priority:n}),this._decrease(i),!0}return!1}removeMin(){if(this.size()===0)throw new Error("Queue underflow");this._swap(0,this._arr.length-1);let e=this._arr.pop();return delete this._keyIndices[e.key],this._heapify(0),e.key}decrease(e,n){let t=this._keyIndices[e];if(t===void 0)throw new Error(`Key not found: ${e}`);let r=this._arr[t].priority;if(n>r)throw new Error(`New priority is greater than current priority. Key: ${e} Old: ${r} New: ${n}`);this._arr[t].priority=n,this._decrease(t)}_heapify(e){let n=this._arr,t=2*e,r=t+1,o=e;t<n.length&&(o=n[t].priority<n[o].priority?t:o,r<n.length&&(o=n[r].priority<n[o].priority?r:o),o!==e&&(this._swap(e,o),this._heapify(o)))}_decrease(e){let n=this._arr,t=n[e].priority,r;for(;e!==0&&(r=e>>1,!(n[r].priority<t));)this._swap(e,r),e=r}_swap(e,n){let t=this._arr,r=this._keyIndices,o=t[e],i=t[n];t[e]=i,t[n]=o,r[i.key]=e,r[o.key]=n}},Kn=()=>1;function K(e,n,t,r){let o=function(i){var s;return(s=e.outEdges(i))!=null?s:[]};return Qn(e,String(n),t||Kn,r||o)}function Qn(e,n,t,r){let o={},i=new Fe,s,a,l=function(u){let d=u.v!==s?u.v:u.w,c=o[d];if(!c)return;let f=t(u),h=a.distance+f;if(f<0)throw new Error("dijkstra does not allow negative edge weights. Bad edge: "+u+" Weight: "+f);h<c.distance&&(c.distance=h,c.predecessor=s,i.decrease(d,h))};for(e.nodes().forEach(function(u){let d=u===n?0:Number.POSITIVE_INFINITY;o[u]={distance:d,predecessor:""},i.add(u,d)});i.size()>0;){s=i.removeMin();let u=o[s];if(!u||u.distance===Number.POSITIVE_INFINITY)break;a=u,r(s).forEach(l)}return o}function Zn(e,n,t){return e.nodes().reduce(function(r,o){return r[o]=K(e,o,n,t),r},{})}function De(e){let n=0,t=[],r={},o=[];function i(s){var a;let l=r[s]={onStack:!0,lowlink:n,index:n++};if(t.push(s),(a=e.successors(s))==null||a.forEach(function(u){if(u in r){let d=r[u];d!=null&&d.onStack&&(l.lowlink=Math.min(l.lowlink,d.index))}else{i(u);let d=r[u];d&&(l.lowlink=Math.min(l.lowlink,d.lowlink))}}),l.lowlink===l.index){let u=[],d;do{d=t.pop();let c=r[d];c&&(c.onStack=!1),u.push(d)}while(s!==d);o.push(u)}}return e.nodes().forEach(function(s){s in r||i(s)}),o}function et(e){return De(e).filter(function(n){var t;let r=n[0];return r?n.length>1||n.length===1&&((t=e.outEdges(r,r))!=null?t:[]).length>0:!1})}var nt=()=>1;function tt(e,n,t){return rt(e,n||nt,t||function(r){var o;return(o=e.outEdges(r))!=null?o:[]})}function rt(e,n,t){let r={},o=e.nodes();return o.forEach(function(i){let s={};r[i]=s,s[i]={distance:0,predecessor:""},o.forEach(function(a){i!==a&&(s[a]={distance:Number.POSITIVE_INFINITY,predecessor:""})}),t(i).forEach(function(a){let l=a.v===i?a.w:a.v,u=n(a);s[l]={distance:u,predecessor:i}})}),o.forEach(function(i){let s=r[i];s&&o.forEach(function(a){let l=r[a];l&&o.forEach(function(u){let d=l[i],c=s[u],f=l[u];if(d&&c&&f){let h=d.distance+c.distance;h<f.distance&&(f.distance=h,f.predecessor=c.predecessor)}})})}),r}var Q=class extends Error{constructor(e){super(e),this.name="CycleException"}};function Ae(e){let n={},t={},r=[];function o(i){var s;if(i in t)throw new Q;i in n||(t[i]=!0,n[i]=!0,(s=e.predecessors(i))==null||s.forEach(o),delete t[i],r.push(i))}if(e.sinks().forEach(o),Object.keys(n).length!==e.nodeCount())throw new Q;return r}function ot(e){try{Ae(e)}catch(n){if(n instanceof Q)return!1;throw n}return!0}function it(e,n,t,r,o){Array.isArray(n)||(n=[n]);let i=(a=>{var l;return(l=e.isDirected()?e.successors(a):e.neighbors(a))!=null?l:[]}),s={};return n.forEach(function(a){if(!e.hasNode(a))throw new Error("Graph does not have node: "+a);o=Ve(e,a,t==="post",s,i,r,o)}),o}function Ve(e,n,t,r,o,i,s){return n in r||(r[n]=!0,t||(s=i(s,n)),o(n).forEach(function(a){s=Ve(e,a,t,r,o,i,s)}),t&&(s=i(s,n))),s}function Ye(e,n,t){return it(e,n,t,function(r,o){return r.push(o),r},[])}function st(e,n){return Ye(e,n,"post")}function at(e,n){return Ye(e,n,"pre")}function dt(e,n){var t;let r=new Z,o={},i=new Fe,s;function a(d){let c=d.v===s?d.w:d.v,f=i.priority(c);if(f!==void 0){let h=n(d);h<f&&(o[c]=s,i.decrease(c,h))}}if(e.nodeCount()===0)return r;e.nodes().forEach(function(d){i.add(d,Number.POSITIVE_INFINITY),r.setNode(d)});let l=e.nodes()[0];l!==void 0&&i.decrease(l,0);let u=!1;for(;i.size()>0;){if(s=i.removeMin(),s in o)r.setEdge(s,o[s]);else{if(u)throw new Error("Input graph is not connected: "+e);u=!0}(t=e.nodeEdges(s))==null||t.forEach(a)}return r}function lt(e,n,t,r){return ut(e,n,t,r!=null?r:(o=>{var i;return(i=e.outEdges(o))!=null?i:[]}))}function ut(e,n,t,r){if(t===void 0)return K(e,n,t,r);let o=!1,i=e.nodes();for(let s=0;s<i.length;s++){let a=i[s];if(a===void 0)continue;let l=r(a);for(let u=0;u<l.length;u++){let d=l[u];if(!d)continue;let c=d.v===a?d.v:d.w,f=c===d.v?d.w:d.v;t({v:c,w:f})<0&&(o=!0)}if(o)return Pe(e,n,t,r)}return K(e,n,t,r)}var T=Z;function M(e,n,t,r){let o=r;for(;e.hasNode(o);)o=$(r);return t.dummy=n,e.setNode(o,t),o}function Be(e){let n=new T().setGraph(e.graph());return e.nodes().forEach(t=>n.setNode(t,e.node(t))),e.edges().forEach(t=>{let r=n.edge(t.v,t.w)||{weight:0,minlen:1},o=e.edge(t);n.setEdge(t.v,t.w,{weight:r.weight+o.weight,minlen:Math.max(r.minlen,o.minlen)})}),n}function ne(e){let n=new T({multigraph:e.isMultigraph()}).setGraph(e.graph());return e.nodes().forEach(t=>{e.children(t).length||n.setNode(t,e.node(t))}),e.edges().forEach(t=>{n.setEdge(t,e.edge(t))}),n}function ue(e,n){let t=e.x,r=e.y,o=n.x-t,i=n.y-r,s=e.width/2,a=e.height/2;if(!o&&!i)throw new Error("Not possible to find intersection inside of the rectangle");let l,u;return o===0||Math.abs(i)*s>Math.abs(o)*a?(i<0&&(a=-a),l=a*o/i,u=a):(o<0&&(s=-s),l=s,u=s*i/o),{x:t+l,y:r+u}}function P(e){let n=D(fe(e)+1).map(()=>[]);return e.nodes().forEach(t=>{let r=e.node(t),o=r.rank;o!==void 0&&(n[o]||(n[o]=[]),n[o][r.order]=t)}),n}function We(e){let n=e.nodes().map(r=>{let o=e.node(r).rank;return o===void 0?Number.MAX_VALUE:o}),t=S(Math.min,n);e.nodes().forEach(r=>{let o=e.node(r);Object.hasOwn(o,"rank")&&(o.rank-=t)})}function Xe(e){let n=e.nodes().map(s=>e.node(s).rank).filter(s=>s!==void 0),t=S(Math.min,n),r=[];e.nodes().forEach(s=>{let a=e.node(s).rank-t;r[a]||(r[a]=[]),r[a].push(s)});let o=0,i=e.graph().nodeRankFactor;Array.from(r).forEach((s,a)=>{s===void 0&&a%i!==0?--o:s!==void 0&&o&&s.forEach(l=>e.node(l).rank+=o)})}function ce(e,n,t,r){let o={width:0,height:0};return arguments.length>=4&&(o.rank=t,o.order=r),M(e,"border",o,n)}function ct(e,n=ze){let t=[];for(let r=0;r<e.length;r+=n){let o=e.slice(r,r+n);t.push(o)}return t}var ze=65535;function S(e,n){if(n.length>ze){let t=ct(n);return e(...t.map(r=>e(...r)))}else return e(...n)}function fe(e){let t=e.nodes().map(r=>{let o=e.node(r).rank;return o===void 0?Number.MIN_VALUE:o});return S(Math.max,t)}function He(e,n){let t={lhs:[],rhs:[]};return e.forEach(r=>{n(r)?t.lhs.push(r):t.rhs.push(r)}),t}function he(e,n){let t=Date.now();try{return n()}finally{console.log(e+" time: "+(Date.now()-t)+"ms")}}function q(e,n){return n()}var ft=0;function $(e){let n=++ft;return e+(""+n)}function D(e,n,t=1){n==null&&(n=e,e=0);let r=i=>i<n;t<0&&(r=i=>n<i);let o=[];for(let i=e;r(i);i+=t)o.push(i);return o}function W(e,n){let t={};for(let r of n)e[r]!==void 0&&(t[r]=e[r]);return t}function X(e,n){let t;return typeof n=="string"?t=r=>r[n]:t=n,Object.entries(e).reduce((r,[o,i])=>(r[o]=t(i,o),r),{})}function qe(e,n){return e.reduce((t,r,o)=>(t[r]=n[o],t),{})}var V="\0";function te(e,n,t){var u,d,c,f,h,g;if(!(e&&n&&t&&n.dummy==="edge"&&t.dummy==="edge"&&n.edgeObj&&t.edgeObj&&e[n.edgeObj.v]&&e[t.edgeObj.v]&&e[n.edgeObj.w]&&e[t.edgeObj.w]))return 0;let r=!0;n.edgeObj.w===t.edgeObj.w&&(r=!1);let o=r?(d=(u=e[n.edgeObj.v])==null?void 0:u.rank)!=null?d:NaN+1:(f=(c=e[n.edgeObj.w])==null?void 0:c.rank)!=null?f:NaN-1,i=Object.entries(e).find(m=>{var L,y;return((L=m[1].edgeObj)==null?void 0:L.v)===n.edgeObj.v&&((y=m[1].edgeObj)==null?void 0:y.w)===n.edgeObj.w&&m[1].rank===o}),s=Object.entries(e).find(m=>{var L,y;return((L=m[1].edgeObj)==null?void 0:L.v)===t.edgeObj.v&&((y=m[1].edgeObj)==null?void 0:y.w)===t.edgeObj.w&&m[1].rank===o});if(!i||!s)return 0;let a=(h=i[1].order)!=null?h:NaN,l=(g=s[1].order)!=null?g:NaN;return isNaN(a-l)?0:a-l}var re="3.1.4";var be=class{constructor(){Re(this,"_sentinel");let n={};n._next=n._prev=n,this._sentinel=n}dequeue(){let n=this._sentinel,t=n._prev;if(t!==n)return $e(t),t}enqueue(n){let t=this._sentinel;n._prev&&n._next&&$e(n),n._next=t._next,t._next._prev=n,t._next=n,n._prev=t}toString(){let n=[],t=this._sentinel,r=t._prev;for(;r!==t;)n.push(JSON.stringify(r,ht)),r=r._prev;return"["+n.join(", ")+"]"}};function $e(e){e._prev._next=e._next,e._next._prev=e._prev,delete e._next,delete e._prev}function ht(e,n){if(e!=="_next"&&e!=="_prev")return n}var Ue=be;var bt=()=>1;function me(e,n){if(e.nodeCount()<=1)return[];let t=pt(e,n||bt);return gt(t.graph,t.buckets,t.zeroIdx).flatMap(o=>e.outEdges(o.v,o.w)||[])}function gt(e,n,t){var a;let r=[],o=n[n.length-1],i=n[0],s;for(;e.nodeCount();){for(;s=i.dequeue();)ge(e,n,t,s);for(;s=o.dequeue();)ge(e,n,t,s);if(e.nodeCount()){for(let l=n.length-2;l>0;--l)if(s=(a=n[l])==null?void 0:a.dequeue(),s){r=r.concat(ge(e,n,t,s,!0)||[]);break}}}return r}function ge(e,n,t,r,o){let i=[],s=o?i:void 0;return(e.inEdges(r.v)||[]).forEach(a=>{let l=e.edge(a),u=e.node(a.v);o&&i.push({v:a.v,w:a.w}),u.out-=l,pe(n,t,u)}),(e.outEdges(r.v)||[]).forEach(a=>{let l=e.edge(a),u=a.w,d=e.node(u);d.in-=l,pe(n,t,d)}),e.removeNode(r.v),s}function pt(e,n){let t=new T,r=0,o=0;e.nodes().forEach(a=>{t.setNode(a,{v:a,in:0,out:0})}),e.edges().forEach(a=>{let l=t.edge(a.v,a.w)||0,u=n(a),d=l+u;t.setEdge(a.v,a.w,d);let c=t.node(a.v),f=t.node(a.w);o=Math.max(o,c.out+=u),r=Math.max(r,f.in+=u)});let i=mt(o+r+3).map(()=>new Ue),s=r+1;return t.nodes().forEach(a=>{pe(i,s,t.node(a))}),{graph:t,buckets:i,zeroIdx:s}}function pe(e,n,t){var r,o,i;t.out?t.in?(i=e[t.out-t.in+n])==null||i.enqueue(t):(o=e[e.length-1])==null||o.enqueue(t):(r=e[0])==null||r.enqueue(t)}function mt(e){let n=[];for(let t=0;t<e;t++)n.push(t);return n}function Je(e,n){(e.graph().acyclicer==="greedy"?me(e,r(e)):Et(e,n!=null?n:null)).forEach(o=>{let i=e.edge(o);e.removeEdge(o),i.forwardName=o.name,i.reversed=!0,e.setEdge(o.w,o.v,i,$("rev"))});function r(o){return i=>o.edge(i).weight}}function Et(e,n){let t=[],r={},o={};function i(l){Object.hasOwn(o,l)||(o[l]=!0,r[l]=!0,e.outEdges(l).forEach(u=>{Object.hasOwn(r,u.w)?t.push(u):i(u.w)}),delete r[l])}function s(l){var u;Object.hasOwn(o,l)||(o[l]=!0,r[l]=!0,(u=e.outEdges(l))==null||u.forEach(d=>{var c,f;Object.hasOwn(r,d.w)||((c=n.node(l))==null?void 0:c.rank)>((f=n.node(d.w))==null?void 0:f.rank)&&Lt(e,d.w,d)?t.push(d):s(d.w)}),delete r[l])}let a=i;return n&&typeof n.node=="function"&&(a=s),e.sources().forEach(a),e.nodes().forEach(a),t}function Ke(e){e.edges().forEach(n=>{let t=e.edge(n);if(t.reversed){e.removeEdge(n);let r=t.forwardName;delete t.reversed,delete t.forwardName,e.setEdge(n.w,n.v,t,r)}})}function Lt(e,n,t){let r=new Set;function o(i){var s;if(e.sources().includes(i))return!0;r.add(i);for(let a of(s=e.inEdges(i))!=null?s:[])if(!(a.v===t.v&&a.w===t.w)&&!r.has(a.v)&&o(a.v))return!0;return!1}return o(n)}function Qe(e){e.graph().dummyChains=[],e.edges().forEach(n=>wt(e,n))}function wt(e,n){let t=n.v,r=e.node(t).rank,o=n.w,i=e.node(o).rank,s=n.name,a=e.edge(n),l=a.labelRank;if(i===r+1)return;e.removeEdge(n);let u,d,c;for(c=0,++r;r<i;++c,++r)a.points=[],d={width:0,height:0,edgeLabel:a,edgeObj:n,rank:r},u=M(e,"edge",d,"_d"),r===l&&(d.width=a.width,d.height=a.height,d.dummy="edge-label",d.labelpos=a.labelpos),e.setEdge(t,u,{weight:a.weight},s),c===0&&e.graph().dummyChains.push(u),t=u;e.setEdge(t,o,{weight:a.weight},s)}function Ze(e){e.graph().dummyChains.forEach(n=>{let t=e.node(n),r=t.edgeLabel,o;for(e.setEdge(t.edgeObj,r);t.dummy;)o=e.successors(n)[0],e.removeNode(n),r.points.push({x:t.x,y:t.y}),t.dummy==="edge-label"&&(r.x=t.x,r.y=t.y,r.width=t.width,r.height=t.height),n=o,t=e.node(n)})}function U(e){let n={};function t(r){let o=e.node(r);if(Object.hasOwn(n,r))return o.rank;n[r]=!0;let i=e.outEdges(r),s=i?i.map(l=>l==null?Number.POSITIVE_INFINITY:t(l.w)-e.edge(l).minlen):[],a=S(Math.min,s);return a===Number.POSITIVE_INFINITY&&(a=0),o.rank=a}e.sources().forEach(t)}function A(e,n){return e.node(n.w).rank-e.node(n.v).rank-e.edge(n).minlen}var oe=Gt;function Gt(e){let n=new T({directed:!1}),t=e.nodes();if(t.length===0)throw new Error("Graph must have at least one node");let r=t[0],o=e.nodeCount();n.setNode(r,{});let i,s;for(;vt(n,e)<o&&(i=kt(n,e),!!i);)s=n.hasNode(i.v)?A(e,i):-A(e,i),xt(n,e,s);return n}function vt(e,n){function t(r){let o=n.nodeEdges(r);o&&o.forEach(i=>{let s=i.v,a=r===s?i.w:s;!e.hasNode(a)&&!A(n,i)&&(e.setNode(a,{}),e.setEdge(r,a,{}),t(a))})}return e.nodes().forEach(t),e.nodeCount()}function kt(e,n){return n.edges().reduce((r,o)=>{let i=Number.POSITIVE_INFINITY;return e.hasNode(o.v)!==e.hasNode(o.w)&&(i=A(n,o)),i<r[0]?[i,o]:r},[Number.POSITIVE_INFINITY,null])[1]}function xt(e,n,t){e.nodes().forEach(r=>n.node(r).rank+=t)}var{preorder:_t,postorder:Ot}=H,nn=Y;Y.initLowLimValues=Le;Y.initCutValues=Ee;Y.calcCutValue=tn;Y.leaveEdge=on;Y.enterEdge=sn;Y.exchangeEdges=an;function Y(e){e=Be(e),U(e);let n=oe(e);Le(n),Ee(n,e);let t,r;for(;t=on(n);)r=sn(n,e,t),an(n,e,t,r)}function Ee(e,n){let t=Ot(e,e.nodes());t=t.slice(0,t.length-1),t.forEach(r=>Ct(e,n,r))}function Ct(e,n,t){let o=e.node(t).parent,i=e.edge(t,o);i.cutvalue=tn(e,n,t)}function tn(e,n,t){let o=e.node(t).parent,i=!0,s=n.edge(t,o),a;s||(i=!1,s=n.edge(o,t)),a=s.weight;let l=n.inEdges(t)||[],u=n.outEdges(t)||[],d=l.length,c=d+u.length;for(let f=0;f<c;f++){let h=f<d?l[f]:u[f-d],g=h.v===t;if(f>=d&&h.w===t)continue;let m=g?h.w:h.v;if(m!==o){let L=g===i,y=n.edge(h).weight;a+=L?y:-y;let b=e.edge(t,m);if(b){let p=b.cutvalue;a+=L?-p:p}}}return a}function Le(e,n){arguments.length<2&&(n=e.nodes()[0]),rn(e,{},1,n)}function rn(e,n,t,r,o){let i=t,s=e.node(r);n[r]=!0;let a=e.neighbors(r);return a&&a.forEach(l=>{Object.hasOwn(n,l)||(t=rn(e,n,t,l,r))}),s.low=i,s.lim=t++,o?s.parent=o:delete s.parent,t}function on(e){return e.edges().find(n=>e.edge(n).cutvalue<0)}function sn(e,n,t){let r=t.v,o=t.w;n.hasEdge(r,o)||(r=t.w,o=t.v);let i=e.node(r),s=e.node(o),a=i,l=!1;return i.lim>s.lim&&(a=s,l=!0),n.edges().filter(d=>l===en(e,e.node(d.v),a)&&l!==en(e,e.node(d.w),a)).reduce((d,c)=>A(n,c)<A(n,d)?c:d)}function an(e,n,t,r){let o=t.v,i=t.w;e.removeEdge(o,i),e.setEdge(r.v,r.w,{}),Le(e),Ee(e,n),Tt(e,n)}function Tt(e,n){let t=e.nodes().find(o=>!e.node(o).parent);if(!t)return;let r=_t(e,[t]);r=r.slice(1),r.forEach(o=>{let s=e.node(o).parent,a=n.edge(o,s),l=!1;a||(a=n.edge(s,o),l=!0),n.node(o).rank=n.node(s).rank+(l?a.minlen:-a.minlen)})}function en(e,n,t){return t.low<=n.lim&&n.lim<=t.lim}var ln=jt;function jt(e){let n=e.graph().ranker;if(typeof n=="function")return n(e);switch(n){case"network-simplex":dn(e);break;case"tight-tree":It(e);break;case"longest-path":Rt(e);break;case"none":break;default:dn(e)}}var Rt=U;function It(e){U(e),oe(e)}function dn(e){nn(e)}var un=St;function St(e){let n=Pt(e),t=e.graph();if(!Array.isArray(t.dummyChains))return;t.dummyChains.forEach(o=>{let i=e.node(o),s=i.edgeObj,a=Mt(e,n,s.v,s.w),l=a.path,u=a.lca,d=0,c=l[d],f=!0;for(;o!==s.w;){if(i=e.node(o),f){for(;(c=l[d])!==u&&e.node(c).maxRank<i.rank;)d++;c===u&&(f=!1)}if(!f){for(;d<l.length-1&&e.node(l[d+1]).minRank<=i.rank;)d++;c=l[d]}c!==void 0&&e.setParent(o,c),o=e.successors(o)[0]}})}function Mt(e,n,t,r){let o=[],i=[],s=Math.min(n[t].low,n[r].low),a=Math.max(n[t].lim,n[r].lim),l;l=t;do l=e.parent(l),o.push(l);while(l&&(n[l].low>s||a>n[l].lim));let u=l,d=r;for(;(d=e.parent(d))!==u;)i.push(d);return{path:o.concat(i.reverse()),lca:u}}function Pt(e){let n={},t=0;function r(o){let i=t;e.children(o).forEach(r),n[o]={low:i,lim:t++}}return e.children(V).forEach(r),n}function cn(e){let n=M(e,"root",{},"_root"),t=Ft(e),r=Object.values(t),o=S(Math.max,r)-1,i=2*o+1;e.graph().nestingRoot=n,e.edges().forEach(a=>e.edge(a).minlen*=i);let s=Dt(e)+1;e.children(V).forEach(a=>{fn(e,n,i,s,o,t,a)}),e.graph().nodeRankFactor=i}function fn(e,n,t,r,o,i,s){var c;let a=e.children(s);if(!a.length){s!==n&&e.setEdge(n,s,{weight:0,minlen:t});return}let l=ce(e,"_bt"),u=ce(e,"_bb"),d=e.node(s);e.setParent(l,s),d.borderTop=l,e.setParent(u,s),d.borderBottom=u,a.forEach(f=>{var b;fn(e,n,t,r,o,i,f);let h=e.node(f),g=h.borderTop?h.borderTop:f,m=h.borderBottom?h.borderBottom:f,L=h.borderTop?r:2*r,y=g!==m?1:o-((b=i[s])!=null?b:0)+1;e.setEdge(l,g,{weight:L,minlen:y,nestingEdge:!0}),e.setEdge(m,u,{weight:L,minlen:y,nestingEdge:!0})}),e.parent(s)||e.setEdge(n,l,{weight:0,minlen:o+((c=i[s])!=null?c:0)})}function Ft(e){let n={};function t(r,o){let i=e.children(r);i&&i.length&&i.forEach(s=>t(s,o+1)),n[r]=o}return e.children(V).forEach(r=>t(r,1)),n}function Dt(e){return e.edges().reduce((n,t)=>n+e.edge(t).weight,0)}function hn(e){let n=e.graph();e.removeNode(n.nestingRoot),delete n.nestingRoot,e.edges().forEach(t=>{e.edge(t).nestingEdge&&e.removeEdge(t)})}var gn=Vt;function Vt(e){function n(t){let r=e.children(t),o=e.node(t);if(r.length&&r.forEach(n),o&&Object.hasOwn(o,"minRank")){o.borderLeft=[],o.borderRight=[];for(let i=o.minRank,s=o.maxRank+1;i<s;++i)bn(e,"borderLeft","_bl",t,o,i),bn(e,"borderRight","_br",t,o,i)}}e.children(V).forEach(n)}function bn(e,n,t,r,o,i){let s={width:0,height:0,rank:i,borderType:n},a=o[n][i-1],l=M(e,"border",s,t);o[n][i]=l,e.setParent(l,r),a&&e.setEdge(a,l,{weight:1})}function mn(e){var t;let n=(t=e.graph().rankdir)==null?void 0:t.toLowerCase();(n==="lr"||n==="rl")&&Ln(e)}function En(e){var t;let n=(t=e.graph().rankdir)==null?void 0:t.toLowerCase();(n==="bt"||n==="rl")&&Yt(e),(n==="lr"||n==="rl")&&(Bt(e),Ln(e))}function Ln(e){e.nodes().forEach(n=>pn(e.node(n))),e.edges().forEach(n=>pn(e.edge(n)))}function pn(e){let n=e.width;e.width=e.height,e.height=n}function Yt(e){e.nodes().forEach(n=>ye(e.node(n))),e.edges().forEach(n=>{var r;let t=e.edge(n);(r=t.points)==null||r.forEach(ye),Object.hasOwn(t,"y")&&ye(t)})}function ye(e){e.y=-e.y}function Bt(e){e.nodes().forEach(n=>we(e.node(n))),e.edges().forEach(n=>{var r;let t=e.edge(n);(r=t.points)==null||r.forEach(we),Object.hasOwn(t,"x")&&we(t)})}function we(e){let n=e.x;e.x=e.y,e.y=n}function Ne(e,n=null){let t={},r=e.nodes().filter(d=>!e.children(d).length),o=r.map(d=>e.node(d).rank),i=S(Math.max,o),s=D(i+1).map(()=>[]);function a(d){if(t[d])return;t[d]=!0;let c=e.node(d);s[c.rank].push(d);let f=e.successors(d);f&&[...f].sort((g,m)=>u(g,m)).forEach(a)}r.sort((d,c)=>e.node(d).rank-e.node(c).rank).forEach(a);function u(d,c){let f=e.node(d),h=e.node(c);return te(n,f,h)}return s}function Ge(e,n){let t=0;for(let r=1;r<n.length;++r)t+=Xt(e,n[r-1],n[r]);return t}function Xt(e,n,t){let r=qe(t,t.map((u,d)=>d)),o=n.flatMap(u=>{let d=e.outEdges(u);return d?d.map(c=>({pos:r[c.w],weight:e.edge(c).weight})).sort((c,f)=>c.pos-f.pos):[]}),i=1;for(;i<t.length;)i<<=1;let s=2*i-1;i-=1;let a=new Array(s).fill(0),l=0;return o.forEach(u=>{let d=u.pos+i;a[d]+=u.weight;let c=0;for(;d>0;)d%2&&(c+=a[d+1]),d=d-1>>1,a[d]+=u.weight;l+=u.weight*c}),l}function ve(e,n=[]){return n.map(t=>{let r=e.inEdges(t);if(!r||!r.length)return{v:t};{let o=r.reduce((i,s)=>{let a=e.edge(s),l=e.node(s.v);return{sum:i.sum+a.weight*l.order,weight:i.weight+a.weight}},{sum:0,weight:0});return{v:t,barycenter:o.sum/o.weight,weight:o.weight}}})}function ke(e,n){let t={};e.forEach((o,i)=>{let s={indegree:0,in:[],out:[],vs:[o.v],i};o.barycenter!==void 0&&(s.barycenter=o.barycenter,s.weight=o.weight),t[o.v]=s}),n.edges().forEach(o=>{let i=t[o.v],s=t[o.w];i!==void 0&&s!==void 0&&(s.indegree++,i.out.push(s))});let r=Object.values(t).filter(o=>!o.indegree);return zt(r)}function zt(e){let n=[];function t(o){return i=>{i.merged||(i.barycenter===void 0||o.barycenter===void 0||i.barycenter>=o.barycenter)&&Ht(o,i)}}function r(o){return i=>{i.in.push(o),--i.indegree===0&&e.push(i)}}for(;e.length;){let o=e.pop();n.push(o),o.in.reverse().forEach(t(o)),o.out.forEach(r(o))}return n.filter(o=>!o.merged).map(o=>W(o,["vs","i","barycenter","weight"]))}function Ht(e,n){let t=0,r=0;e.weight&&(t+=e.barycenter*e.weight,r+=e.weight),n.weight&&(t+=n.barycenter*n.weight,r+=n.weight),e.vs=n.vs.concat(e.vs),e.barycenter=t/r,e.weight=r,e.i=Math.min(n.i,e.i),n.merged=!0}function xe(e,n,t,r,o){let i={},s=null,a=null,l=o;typeof n=="boolean"?(l=n,i={}):n&&(i=n,s=t!=null?t:null,a=r!=null?r:null);let u=He(e,y=>Object.hasOwn(y,"barycenter")),d=u.lhs,c=u.rhs.sort((y,b)=>b.i-y.i),f=[],h=0,g=0,m=0;d.sort(qt(a,s,!!l));for(let[y,b]of Object.entries(i)){let p=d.findIndex(E=>E.vs[0]===y);d.splice(p+1,0,b)}m=yn(f,c,m),d.forEach(y=>{m+=y.vs.length,f.push(y.vs),h+=y.barycenter*y.weight,g+=y.weight,m=yn(f,c,m)});let L={vs:f.flat(1)};return g&&(L.barycenter=h/g,L.weight=g),L}function yn(e,n,t){let r;for(;n.length&&(r=n[n.length-1]).i<=t;)n.pop(),e.push(r.vs),t++;return t}function qt(e,n,t){return(r,o)=>{if(r.barycenter<o.barycenter)return-1;if(r.barycenter>o.barycenter)return 1;if(e&&(typeof r.vs[0]=="string"||typeof o.vs[0]=="string")){let i=e.node(r.vs[0]),s=e.node(o.vs[0]),a=te(n,i,s);if(a!==0)return a}return t?o.i-r.i:r.i-o.i}}function ie(e,n,t,r,o){var y,b,p,E,w,k,_,O,j,R,I;let i=null,s=o;typeof r=="boolean"?(s=r,i=null):r!==void 0&&(i=r);let a=e.children(n),l=e.node(n),u=l?l.borderLeft:void 0,d=l?l.borderRight:void 0,c={};u&&(a=a.filter(v=>v!==u&&v!==d));let f=ve(e,a);f.forEach(v=>{if(e.children(v.v).length){let{result:x}=ie(e,v.v,t,i,s);c[v.v]=x,Object.hasOwn(x,"barycenter")&&Ut(v,x)}});let h=ke(f,t);$t(h,c);let g={},m=!1;for(let v=0;v<h.length;v++)for(let x=v+1;x<h.length;x++)if(!(!h[v]||!h[x]||!((y=h[v])!=null&&y.barycenter)||!((b=h[x])!=null&&b.barycenter))&&((p=h[v])==null?void 0:p.barycenter)===h[x].barycenter){let G=(w=(E=h[v])==null?void 0:E.vs[0])!=null?w:"",N=(_=(k=h[x])==null?void 0:k.vs[0])!=null?_:"",C=e.node(G),B=e.node(N);if(C.dummy==="edge"&&B.dummy==="edge"&&((O=C.edgeObj)==null?void 0:O.v)===((j=B.edgeObj)==null?void 0:j.v)&&((R=C.edgeObj)==null?void 0:R.w)===((I=B.edgeObj)==null?void 0:I.w))if(C.edgeLabel.reversed){g[N]=h[v],h.splice(v,1),v--;break}else g[G]||(g[G]=h[x],h.splice(x,1),x--);else m=!0}let L=xe(h,g,i,e,s);if(u&&d){L.vs=[u,L.vs,d].flat(1);let v=e.predecessors(u);if(v&&v.length){let x=e.node(v[0]),G=e.predecessors(d),N=e.node(G[0]);Object.hasOwn(L,"barycenter")||(L.barycenter=0,L.weight=0),L.barycenter=(L.barycenter*L.weight+x.order+N.order)/(L.weight+2),L.weight+=2}}return Object.defineProperty(L,"result",{value:L,enumerable:!1,configurable:!0,writable:!0}),Object.defineProperty(L,"usedBias",{value:m,enumerable:!1,configurable:!0,writable:!0}),L}function $t(e,n){e.forEach(t=>{t.vs=t.vs.flatMap(r=>n[r]?n[r].vs:r)})}function Ut(e,n){e.barycenter!==void 0?(e.barycenter=(e.barycenter*e.weight+n.barycenter*n.weight)/(e.weight+n.weight),e.weight+=n.weight):(e.barycenter=n.barycenter,e.weight=n.weight)}function _e(e,n,t,r){r||(r=e.nodes());let o=Jt(e),i=new T({compound:!0}).setGraph({root:o}).setDefaultNodeLabel(s=>e.node(s));return r.forEach(s=>{let a=e.node(s),l=e.parent(s);if(a.rank===n||a.minRank<=n&&n<=a.maxRank){i.setNode(s),i.setParent(s,l||o);let u=e[t](s);u&&u.forEach(d=>{let c=d.v===s?d.w:d.v,f=i.edge(c,s),h=f!==void 0?f.weight:0;i.setEdge(c,s,{weight:e.edge(d).weight+h})}),Object.hasOwn(a,"minRank")&&i.setNode(s,{borderLeft:a.borderLeft[n],borderRight:a.borderRight[n]})}}),i}function Jt(e){let n;for(;e.hasNode(n=$("_root")););return n}function Oe(e,n,t){let r={},o;t.forEach(i=>{let s=e.parent(i),a,l;for(;s;){if(a=e.parent(s),a?(l=r[a],r[a]=s):(l=o,o=s),l&&l!==s){n.setEdge(l,s);return}s=a}})}function se(e,n={},t=null){if(typeof n.customOrder=="function"){n.customOrder(e,se);return}let r=fe(e),o=wn(e,D(1,r+1),"inEdges"),i=wn(e,D(r,-1,-1),"outEdges"),s=Ne(e,t);if(Nn(e,s),n.disableOptimalOrderHeuristic)return;let a=Number.POSITIVE_INFINITY,l,u=n.constraints||[];for(let d=0,c=0;c<4;++d,++c){Kt(d%2?o:i,d%4>=2,u,t),s=P(e);let f=Ge(e,s);f<a?(c=0,l=Object.assign({},s),a=f):f===a&&(l=structuredClone(s))}Nn(e,l)}function wn(e,n,t){let r=new Map,o=(i,s)=>{r.has(i)||r.set(i,[]),r.get(i).push(s)};for(let i of e.nodes()){let s=e.node(i);if(typeof s.rank=="number"&&o(s.rank,i),typeof s.minRank=="number"&&typeof s.maxRank=="number")for(let a=s.minRank;a<=s.maxRank;a++)a!==s.rank&&o(a,i)}return n.map(function(i){return _e(e,i,t,r.get(i)||[])})}function Kt(e,n,t,r){let o=!0,i=new T;e.forEach(function(s){t.forEach(d=>i.setEdge(d.left,d.right));let a=s.graph().root,{result:l,usedBias:u}=ie(s,a,i,r,o);n&&u&&(o=!o),l.vs.forEach((d,c)=>s.node(d).order=c),Oe(s,i,l.vs)})}function Nn(e,n){Object.values(n).forEach(t=>t.forEach((r,o)=>e.node(r).order=o))}function Qt(e,n){let t={};function r(o,i){let s=0,a=0,l=o.length,u=i[i.length-1];return i.forEach((d,c)=>{let f=er(e,d),h=f?e.node(f).order:l;(f||d===u)&&(i.slice(a,c+1).forEach(g=>{let m=e.predecessors(g);m&&m.forEach(L=>{let y=e.node(L),b=y.order;(b<s||h<b)&&!(y.dummy&&e.node(g).dummy)&&vn(t,L,g)})}),a=c+1,s=h)}),i}return n.length&&n.reduce(r),t}function Zt(e,n){let t={};function r(a){var l;return((l=e.node(a))==null?void 0:l.dummy)==="border"}if(!e.nodes().some(r))return t;function i(a,l,u,d,c){D(l,u).forEach(f=>{let h=a[f];if(h!==void 0&&e.node(h).dummy){let g=e.predecessors(h);g&&g.forEach(m=>{if(m===void 0)return;let L=e.node(m);L.dummy&&(L.order<d||L.order>c)&&vn(t,m,h)})}})}function s(a,l){let u=-1,d=-1,c=0;return l.forEach((f,h)=>{if(r(f)){let g=e.predecessors(f);if(g&&g.length){let m=g[0];if(m===void 0)return;d=e.node(m).order,i(l,c,h,u,d),c=h,u=d}}i(l,c,l.length,d,a.length)}),l}return n.length&&n.reduce(s),t}function er(e,n){if(e.node(n).dummy){let t=e.predecessors(n);if(t)return t.find(r=>e.node(r).dummy)}}function vn(e,n,t){if(n>t){let o=n;n=t,t=o}let r=e[n];r||(e[n]=r={}),r[t]=!0}function nr(e,n,t){if(n>t){let o=n;n=t,t=o}let r=e[n];return r!==void 0&&Object.hasOwn(r,t)}function tr(e,n,t,r,o){let i={},s={},a={};return n.forEach(l=>{l.forEach((u,d)=>{i[u]=u,s[u]=u,a[u]=d})}),n.forEach(l=>{let u=-1,d=-1,c=!1,f=l,h=l.findIndex(g=>(o==null?void 0:o.includes(g))||Gn(g,e,o));h>0&&(f=[l[h],...l.slice(0,h),...l.slice(h+1)],c=!0),f.forEach(g=>{var L;let m=r(g);if(m&&m.length){o!=null&&o.includes(g)&&(m=m.filter(p=>Gn(p,e,o)));let y=m.sort((p,E)=>{let w=a[p],k=a[E];return(w!==void 0?w:0)-(k!==void 0?k:0)}),b=(y.length-1)/2;for(let p=Math.floor(b),E=Math.ceil(b);p<=E;++p){let w=y[p];if(w===void 0)continue;let k=a[w];if(k!==void 0&&s[g]===g&&u<k&&a[w]!==d&&!nr(t,g,w)){let _=i[w];_!==void 0&&(s[w]=g,s[g]=i[g]=_,u=k,c&&(u=-1,d=(L=a[w])!=null?L:-1,c=!1))}}}})}),{root:i,align:s}}function rr(e,n,t,r,o=!1){let i={},s=or(e,n,t,o),a=o?"borderLeft":"borderRight";function l(h,g){let m=s.nodes().slice(),L={},y=m.pop();for(;y;){if(L[y])h(y);else{L[y]=!0,m.push(y);for(let b of g(y))m.push(b)}y=m.pop()}}function u(h){let g=s.inEdges(h);g?i[h]=g.reduce((m,L)=>{var p;let y=(p=i[L.v])!=null?p:0,b=s.edge(L);return Math.max(m,y+(b!==void 0?b:0))},0):i[h]=0}function d(h){let g=s.outEdges(h),m=Number.POSITIVE_INFINITY;g&&(m=g.reduce((y,b)=>{let p=i[b.w],E=s.edge(b);return Math.min(y,(p!==void 0?p:0)-(E!==void 0?E:0))},Number.POSITIVE_INFINITY));let L=e.node(h);m!==Number.POSITIVE_INFINITY&&L.borderType!==a&&(i[h]=Math.max(i[h]!==void 0?i[h]:0,m))}function c(h){return s.predecessors(h)||[]}function f(h){return s.successors(h)||[]}return l(u,c),l(d,f),Object.keys(r).forEach(h=>{var m;let g=t[h];g!==void 0&&(i[h]=(m=i[g])!=null?m:0)}),i}function or(e,n,t,r){let o=new T,i=e.graph(),s=dr(i.nodesep,i.edgesep,r);return n.forEach(a=>{let l;a.forEach(u=>{let d=t[u];if(d!==void 0){if(o.setNode(d),l!==void 0){let c=t[l];if(c!==void 0){let f=o.edge(c,d);o.setEdge(c,d,Math.max(s(e,u,l),f||0))}}l=u}})}),o}function ir(e,n){return Object.values(n).reduce((t,r)=>{let o=Number.NEGATIVE_INFINITY,i=Number.POSITIVE_INFINITY;Object.entries(r).forEach(([a,l])=>{let u=lr(e,a)/2;o=Math.max(l+u,o),i=Math.min(l-u,i)});let s=o-i;return s<t[0]&&(t=[s,r]),t},[Number.POSITIVE_INFINITY,null])[1]}function sr(e,n){let t=Object.values(n),r=S(Math.min,t),o=S(Math.max,t);["u","d"].forEach(i=>{["l","r"].forEach(s=>{let a=i+s,l=e[a];if(!l||l===n)return;let u=Object.values(l),d=r-S(Math.min,u);s!=="l"&&(d=o-S(Math.max,u)),d&&(e[a]=X(l,c=>c+d))})})}function ar(e,n=void 0){let t=e.ul;return t?X(t,(r,o)=>{var s,a;if(n){let l=n.toLowerCase(),u=e[l];if(u&&u[o]!==void 0)return u[o]}let i=Object.values(e).map(l=>{let u=l[o];return u!==void 0?u:0}).sort((l,u)=>l-u);return(((s=i[1])!=null?s:0)+((a=i[2])!=null?a:0))/2}):{}}function kn(e,n){let t=P(e),r=Object.assign(Qt(e,t),Zt(e,t)),o={},i;["u","d"].forEach(a=>{i=a==="u"?t:Object.values(t).reverse(),["l","r"].forEach(l=>{l==="r"&&(i=i.map(f=>Object.values(f).reverse()));let d=tr(e,i,r,f=>(a==="u"?e.predecessors(f):e.successors(f))||[],n),c=rr(e,i,d.root,d.align,l==="r");l==="r"&&(c=X(c,f=>-f)),o[a+l]=c})});let s=ir(e,o);return sr(o,s),ar(o,e.graph().align)}function dr(e,n,t){return(r,o,i)=>{let s=r.node(o),a=r.node(i),l=0,u;if(l+=s.width/2,Object.hasOwn(s,"labelpos"))switch(s.labelpos.toLowerCase()){case"l":u=-s.width/2;break;case"r":u=s.width/2;break}if(u&&(l+=t?u:-u),u=void 0,l+=(s.dummy?n:e)/2,l+=(a.dummy?n:e)/2,l+=a.width/2,Object.hasOwn(a,"labelpos"))switch(a.labelpos.toLowerCase()){case"l":u=a.width/2;break;case"r":u=-a.width/2;break}return u&&(l+=t?u:-u),l}}function lr(e,n){return e.node(n).width}function Gn(e,n,t){var s;if(!t)return!1;let r=(s=n.node(e))==null?void 0:s.edgeObj;if(!r||n.node(e).edgeLabel.reversed)return!1;let o=t.indexOf(r==null?void 0:r.v),i=t.indexOf(r==null?void 0:r.w);return o!==-1&&i!==-1&&o===(i+1)%t.length||o===(i-1)%t.length}function xn(e,n){e=ne(e),ur(e),Object.entries(kn(e,n)).forEach(([t,r])=>e.node(t).x=r)}function ur(e){let n=P(e),t=e.graph(),r=t.ranksep,o=t.rankalign,i=0;n.forEach(s=>{let a=s.reduce((l,u)=>{var c;let d=(c=e.node(u).height)!=null?c:0;return l>d?l:d},0);s.forEach(l=>{let u=e.node(l);o==="top"?u.y=i+u.height/2:o==="bottom"?u.y=i+a-u.height/2:u.y=i+a/2}),i+=a+r})}var _n=new WeakMap;function ae(e,n={}){return Sn(e,q,n),e}function On(e,n,t){let r=n;for(;r!==void 0;){let o=e.parent(r);if(o===t)return r;r=o}}function Sn(e,n,t){var y;let r=e.nodes().filter(b=>e.children(b).length),o={};r.forEach(b=>{let p=e.node(b);if(p&&p.rankdir){let E=new T({multigraph:!0,compound:!0});E.setGraph({rankdir:p.rankdir});let w=e.children(b);w.forEach(G=>{let N={...e.node(G)};E.setNode(G,N);let C=e.parent(G);C&&C!==b&&w.includes(C)&&E.setParent(G,C)});let k=new Set;e.edges().forEach(G=>{let N=On(e,G.v,b),C=On(e,G.w,b);if(N===G.v&&C===G.w)E.setEdge(G,{...e.edge(G)});else if(N&&C&&N!==C){let B=`${N}\0${C}`;k.has(B)||(k.add(B),E.setEdge(N,C,{...e.edge(G)}))}}),Sn(E,n,t);let _=In(E);Tn(_,n,t,null),jn(E,_);let O=1/0,j=1/0,R=-1/0,I=-1/0;E.nodes().forEach(G=>{if(G===b)return;let N=E.node(G);N&&typeof N.x=="number"&&typeof N.y=="number"&&typeof N.width=="number"&&typeof N.height=="number"&&(O=Math.min(O,N.x-N.width/2),R=Math.max(R,N.x+N.width/2),j=Math.min(j,N.y-N.height/2),I=Math.max(I,N.y+N.height/2))}),(!isFinite(O)||!isFinite(j)||!isFinite(R)||!isFinite(I))&&(O=j=0,R=I=0);let v=R-O,x=I-j;o[b]={minX:O,minY:j,maxX:R,maxY:I,width:v,height:x,offsetX:O,offsetY:j},p._dagreClusterSubgraph=E}});let i=[],s=b=>{let p=[],E=(e.children(b)||[]).filter(w=>w!==b);for(;E.length>0;){let w=E.shift();p.push(w),(e.children(w)||[]).filter(k=>k!==w).forEach(k=>E.push(k))}return p},a=new Map;r.forEach(b=>{let p=e.node(b);p&&p.rankdir&&o[b]&&a.set(b,(e.children(b)||[]).filter(E=>E!==b))});let l=new Set([...a.values()].flat()),u=new Map;a.forEach((b,p)=>{l.has(p)||u.set(p,s(p))});let d=new Set([...u.values()].flat()),c=b=>{for(let[p,E]of u)if(E.includes(b))return p;return b},f=[];e.edges().forEach(b=>{(d.has(b.v)||d.has(b.w))&&f.push({edge:b,label:e.edge(b)})});let h=new Map;d.forEach(b=>{let p=e.parent(b);h.set(b,typeof p=="string"?p:void 0)}),u.forEach((b,p)=>{let E=e.node(p),w=[];b.forEach(O=>{let j=e.node(O);j&&(w.push({id:O,node:j,parent:h.get(O)}),e.removeNode(O))});let k=f.filter(({edge:O})=>b.includes(O.v)||b.includes(O.w)),_=o[p];E&&(i.push({clusterId:p,subgraph:E._dagreClusterSubgraph,bounds:_,children:b,removedNodes:w,removedEdges:k}),E.width=_.width,E.height=_.height)});let g=new Set;f.forEach(({edge:b,label:p})=>{let E=c(b.v),w=c(b.w);if(E!==w&&e.hasNode(E)&&e.hasNode(w)){let k=`${E}\0${w}`;g.has(k)||(g.add(k),e.setEdge(E,w,{...p,width:0,height:0}))}});let m=In(e),L=Tn(m,n,t,(y=_n.get(e))!=null?y:null);_n.set(e,L),jn(e,m),g.forEach(b=>{let p=b.indexOf("\0"),E=b.slice(0,p),w=b.slice(p+1);e.hasEdge(E,w)&&e.removeEdge(E,w)}),i.forEach(({clusterId:b,subgraph:p,bounds:E,removedNodes:w,removedEdges:k})=>{var v,x;let _=e.node(b),O=(v=_==null?void 0:_.x)!=null?v:0,j=(x=_==null?void 0:_.y)!=null?x:0,R=(E.minX+E.maxX)/2,I=(E.minY+E.maxY)/2;w.forEach(({id:G,node:N,parent:C})=>{e.setNode(G,N),C!==void 0&&e.setParent(G,C)}),k.forEach(({edge:G,label:N})=>{e.setEdge(G,N)}),p.nodes().forEach(G=>{if(G===b)return;let N=p.node(G),C=e.node(G);C&&N&&typeof N.x=="number"&&typeof N.y=="number"&&(C.x=O+(N.x-R),C.y=j+(N.y-I))}),Cn(e,p,O-R,j-I),delete _._dagreClusterSubgraph}),r.forEach(b=>{var w,k;let p=e.node(b),E=o[b];if(p&&p.rankdir&&p._dagreClusterSubgraph&&E){let _=p._dagreClusterSubgraph,O=(w=p.x)!=null?w:0,j=(k=p.y)!=null?k:0,R=(E.minX+E.maxX)/2,I=(E.minY+E.maxY)/2;_.nodes().forEach(v=>{if(v===b)return;let x=_.node(v),G=e.node(v);if(G&&x&&typeof x.x=="number"&&typeof x.y=="number"){let N=x.x-R,C=x.y-I;G.x=O+N,G.y=j+C}}),Cn(e,_,O-R,j-I),delete p._dagreClusterSubgraph}})}function Cn(e,n,t,r){n.edges().forEach(o=>{if(!e.hasEdge(o))return;let i=n.edge(o),s=e.edge(o);s.points=i.points.map(a=>({x:a.x+t,y:a.y+r})),Object.hasOwn(i,"x")&&(s.x=i.x+t,s.y=i.y+r)})}function Tn(e,n,t,r=null){var l,u;let o=(t==null?void 0:t.useDynamic)!==!1,i=o&&(l=r==null?void 0:r.graph)!=null?l:null,s=o&&(u=r==null?void 0:r.rawNodes)!=null?u:null;n("    makeSpaceForEdgeLabels",()=>Er(e)),n("    removeSelfEdges",()=>_r(e)),n("    acyclic",()=>Je(e,i)),n("    nestingGraph.run",()=>cn(e)),n("    rank",()=>ln(ne(e))),n("    injectEdgeLabelProxies",()=>Lr(e)),n("    removeEmptyRanks",()=>Xe(e)),n("    nestingGraph.cleanup",()=>hn(e)),n("    normalizeRanks",()=>We(e)),n("    assignRankMinMax",()=>yr(e)),n("    removeEdgeLabelProxies",()=>wr(e)),n("    normalize.run",()=>Qe(e)),n("    parentDummyChains",()=>un(e)),n("    addBorderSegments",()=>gn(e)),n("    order",()=>se(e,t,s)),n("    insertSelfEdges",()=>Or(e)),n("    adjustCoordinateSystem",()=>mn(e)),n("    position",()=>xn(e,t.corePath)),n("    positionSelfEdges",()=>Cr(e));let a=JSON.parse(JSON.stringify(e._nodes));return n("    removeBorderNodes",()=>xr(e)),n("    normalize.undo",()=>Ze(e)),n("    fixupEdgeLabelCoords",()=>vr(e)),n("    undoCoordinateSystem",()=>En(e)),n("    translateGraph",()=>Nr(e)),n("    assignNodeIntersects",()=>Gr(e)),n("    reversePoints",()=>kr(e)),n("    acyclic.undo",()=>Ke(e)),{graph:e,rawNodes:a}}function jn(e,n){e.nodes().forEach(t=>{let r=e.node(t),o=n.node(t);r&&(r.x=o.x,r.y=o.y,r.order=o.order,r.rank=o.rank,n.children(t).length&&(r.width=o.width,r.height=o.height))}),e.edges().forEach(t=>{let r=e.edge(t),o=n.edge(t);r.points=o.points,Object.hasOwn(o,"x")&&(r.x=o.x,r.y=o.y)}),e.graph().width=n.graph().width,e.graph().height=n.graph().height}var cr=["nodesep","edgesep","ranksep","marginx","marginy"],fr={ranksep:50,edgesep:20,nodesep:50,rankdir:"TB",rankalign:"center"},hr=["acyclicer","ranker","rankdir","align","rankalign"],br=["width","height","rank"],Rn={width:0,height:0},gr=["minlen","weight","width","height","labeloffset"],pr={minlen:1,weight:1,width:0,height:0,labeloffset:10,labelpos:"r"},mr=["labelpos"];function In(e){let n=new T({multigraph:!0,compound:!0}),t=Te(e.graph());return n.setGraph(Object.assign({},fr,Ce(t,cr),W(t,hr))),e.nodes().forEach(r=>{let o=Te(e.node(r)),i=Ce(o,br);Object.keys(Rn).forEach(a=>{i[a]===void 0&&(i[a]=Rn[a])}),n.setNode(r,i);let s=e.parent(r);s!==void 0&&n.setParent(r,s)}),e.edges().forEach(r=>{let o=Te(e.edge(r));n.setEdge(r,Object.assign({},pr,Ce(o,gr),W(o,mr)))}),n}function Er(e){let n=e.graph();n.ranksep/=2,e.edges().forEach(t=>{var o;let r=e.edge(t);r.minlen*=2,((o=r.labelpos)!=null?o:"r").toLowerCase()!=="c"&&(n.rankdir==="TB"||n.rankdir==="BT"?r.width+=r.labeloffset:r.height+=r.labeloffset)})}function Lr(e){e.edges().forEach(n=>{let t=e.edge(n);if(t.width&&t.height){let r=e.node(n.v),i={rank:(e.node(n.w).rank-r.rank)/2+r.rank,e:n};M(e,"edge-proxy",i,"_ep")}})}function yr(e){let n=0;e.nodes().forEach(t=>{let r=e.node(t);r.borderTop&&(r.minRank=e.node(r.borderTop).rank,r.maxRank=e.node(r.borderBottom).rank,n=Math.max(n,r.maxRank))}),e.graph().maxRank=n}function wr(e){e.nodes().forEach(n=>{let t=e.node(n);if(t.dummy==="edge-proxy"){let r=t;e.edge(r.e).labelRank=t.rank,e.removeNode(n)}})}function Nr(e){let n=Number.POSITIVE_INFINITY,t=0,r=Number.POSITIVE_INFINITY,o=0,i=e.graph(),s=i.marginx||0,a=i.marginy||0;function l(u){let d=u.x,c=u.y,f=u.width,h=u.height;n=Math.min(n,d-f/2),t=Math.max(t,d+f/2),r=Math.min(r,c-h/2),o=Math.max(o,c+h/2)}e.nodes().forEach(u=>l(e.node(u))),e.edges().forEach(u=>{let d=e.edge(u);Object.hasOwn(d,"x")&&l(d)}),n-=s,r-=a,e.nodes().forEach(u=>{let d=e.node(u);d.x-=n,d.y-=r}),e.edges().forEach(u=>{let d=e.edge(u);d.points.forEach(c=>{c.x-=n,c.y-=r}),Object.hasOwn(d,"x")&&(d.x-=n),Object.hasOwn(d,"y")&&(d.y-=r)}),i.width=t-n+s,i.height=o-r+a}function Gr(e){e.edges().forEach(n=>{if(n.v===n.w)return;let t=e.edge(n),r=e.node(n.v),o=e.node(n.w),i,s;t.points?(i=t.points[0],s=t.points[t.points.length-1]):(t.points=[],i=o,s=r),t.points.unshift(ue(r,i)),t.points.push(ue(o,s))})}function vr(e){e.edges().forEach(n=>{let t=e.edge(n);if(Object.hasOwn(t,"x"))switch((t.labelpos==="l"||t.labelpos==="r")&&(t.width-=t.labeloffset),t.labelpos){case"l":t.x-=t.width/2+t.labeloffset;break;case"r":t.x+=t.width/2+t.labeloffset;break}})}function kr(e){e.edges().forEach(n=>{let t=e.edge(n);t.reversed&&t.points.reverse()})}function xr(e){e.nodes().forEach(n=>{if(e.children(n).length){let t=e.node(n),r=e.node(t.borderTop),o=e.node(t.borderBottom),i=e.node(t.borderLeft[t.borderLeft.length-1]),s=e.node(t.borderRight[t.borderRight.length-1]);t.width=Math.abs(s.x-i.x),t.height=Math.abs(o.y-r.y),t.x=i.x+t.width/2,t.y=r.y+t.height/2}}),e.nodes().forEach(n=>{e.node(n).dummy==="border"&&e.removeNode(n)})}function _r(e){e.edges().forEach(n=>{if(n.v===n.w){let t=e.node(n.v);t.selfEdges||(t.selfEdges=[]),t.selfEdges.push({e:n,label:e.edge(n)}),e.removeEdge(n)}})}function Or(e){P(e).forEach(t=>{let r=0;t.forEach((o,i)=>{let s=e.node(o);typeof s.rank!="number"&&(s.rank=0),s.order=i+r,(s.selfEdges||[]).forEach(a=>{M(e,"selfedge",{width:a.label.width,height:a.label.height,rank:s.rank,order:i+ ++r,e:a.e,edgeLabel:a.label},"_se"),(!Array.isArray(a.label.points)||a.label.points.length!==7)&&(a.label.points=[{x:0,y:-10},{x:0,y:-10},{x:0,y:0},{x:0,y:10},{x:0,y:10},{x:0,y:0},{x:0,y:0}])}),delete s.selfEdges})})}function Cr(e){e.nodes().forEach(n=>{let t=e.node(n),r=o=>typeof o=="number"&&isFinite(o);if(t.dummy==="selfedge"){let o=t,i=e.node(o.e.v),s=r(i==null?void 0:i.x)?i.x:0,a=r(i==null?void 0:i.y)?i.y:0,l=r(i==null?void 0:i.width)?i.width:0,u=r(i==null?void 0:i.height)?i.height:0,d=r(t.x)?t.x:s,c=r(t.y)?t.y:a,f=l/2,h=u/2;o.edgeLabel.points=[{x:d+f,y:c-h},{x:d+f,y:c-h},{x:d,y:c},{x:d-f,y:c+h},{x:d-f,y:c+h},{x:d,y:c},{x:d,y:c}],o.edgeLabel.x=d,o.edgeLabel.y=c,e.setEdge(o.e,o.edgeLabel),e.removeNode(n)}else t&&Array.isArray(t.selfEdges)&&t.selfEdges.forEach(o=>{if(!Array.isArray(o.label.points)||o.label.points.length!==7){let i=r(t.x)?t.x:0,s=r(t.y)?t.y:0,a=r(t.width)?t.width:0,l=r(t.height)?t.height:0,u=a/2,d=l/2;o.label.points=[{x:i+u,y:s-d},{x:i+u,y:s-d},{x:i,y:s},{x:i-u,y:s+d},{x:i-u,y:s+d},{x:i,y:s},{x:i,y:s}]}})})}function Ce(e,n){return X(W(e,n),Number)}function Te(e){let n={};return e&&Object.entries(e).forEach(([t,r])=>{typeof t=="string"&&(t=t.toLowerCase()),n[t]=r}),n}function de(e){let n=P(e),t=new T({compound:!0,multigraph:!0}).setGraph({});return e.nodes().forEach(r=>{t.setNode(r,{label:r}),t.setParent(r,"layer"+e.node(r).rank)}),e.edges().forEach(r=>t.setEdge(r.v,r.w,{},r.name)),n.forEach((r,o)=>{let i="layer"+o;t.setNode(i,{rank:"same"}),r.reduce((s,a)=>(t.setEdge(s,a,{style:"invis"}),a))}),t}var Tr={time:he,notime:q},jr={graphlib:ee,version:re,layout:ae,debug:de,util:{time:he,notime:q}},Rr=jr;return Vn(Ir);})();
+</script>
+<script>
+(() => {
+'use strict';
+const DENSE_EDGE_LIMIT = 14;
+
+function isDenseView(view) {
+  return view.edges.length > DENSE_EDGE_LIMIT;
+}
+
+function indexModel(model) {
+  const elements = new Map();
+  const children = new Map([[null, []]]);
+  for (const element of model.elements) {
+    elements.set(element.id, element);
+    children.set(element.id, []);
+  }
+  for (const element of model.elements) {
+    children.get(element.parent ?? null).push(element.id);
+  }
+  const relationships = model.relationships.map((rel, i) => ({ ...rel, key: rel.id ?? `#${i + 1}` }));
+  return { model, elements, children, relationships };
+}
+
+function ancestry(index, id) {
+  const chain = [];
+  for (let current = id; current; current = index.elements.get(current).parent) {
+    chain.push(current);
+  }
+  return chain;
+}
+
+function hasChildren(index, id) {
+  return index.children.get(id).length > 0;
+}
+
+function viewFoci(index) {
+  return [null, ...index.model.elements.filter((e) => hasChildren(index, e.id)).map((e) => e.id)];
+}
+
+function liftEndpoint(index, focus, id) {
+  const chain = ancestry(index, id);
+  const root = chain[chain.length - 1];
+  if (focus === null) return root;
+  const focusChain = ancestry(index, focus);
+  if (focusChain.includes(id)) return null;
+  const inside = chain.indexOf(focus);
+  if (inside > 0) return chain[inside - 1];
+  const common = chain.find((ancestor) => focusChain.includes(ancestor));
+  if (common === undefined) return root;
+  return chain[chain.indexOf(common) - 1];
+}
+
+function unique(values) {
+  return [...new Set(values)];
+}
+
+function mergeEdge(from, to, relationships) {
+  const labels = unique(relationships.map((r) => r.label));
+  const technologies = unique(relationships.map((r) => r.technology).filter(Boolean));
+  return {
+    id: `${from}->${to}`,
+    from,
+    to,
+    label: labels.length === 1 ? labels[0] : `${labels[0]} (+${labels.length - 1} more)`,
+    technology: technologies.join(', '),
+    async: relationships.every((r) => r.async === true),
+    relationships,
+  };
+}
+
+function deriveView(index, focus) {
+  const inner = index.children.get(focus);
+  const innerSet = new Set(inner);
+  const lifted = [];
+  for (const rel of index.relationships) {
+    const from = liftEndpoint(index, focus, rel.from);
+    const to = liftEndpoint(index, focus, rel.to);
+    if (from === null || to === null || from === to) continue;
+    lifted.push({ from, to, rel });
+  }
+  const shown = new Set(inner);
+  for (const { from, to } of lifted) {
+    if (innerSet.has(from) || innerSet.has(to)) {
+      shown.add(from);
+      shown.add(to);
+    }
+  }
+  const groups = new Map();
+  for (const { from, to, rel } of lifted) {
+    if (!shown.has(from) || !shown.has(to)) continue;
+    const id = `${from}->${to}`;
+    if (!groups.has(id)) groups.set(id, { from, to, relationships: [] });
+    groups.get(id).relationships.push(rel);
+  }
+  const outside = index.model.elements.map((e) => e.id).filter((id) => shown.has(id) && !innerSet.has(id));
+  const ancestors = focus === null ? [] : ancestry(index, focus).slice(1);
+  const boundaryIds = new Set(focus === null ? [] : [focus]);
+  for (const ancestor of ancestors) {
+    if (outside.some((id) => index.elements.get(id).parent === ancestor)) boundaryIds.add(ancestor);
+  }
+  const enclosing = (id) => {
+    for (let current = index.elements.get(id).parent; current; current = index.elements.get(current).parent) {
+      if (boundaryIds.has(current)) return current;
+    }
+    return null;
+  };
+  const boundaries = [...ancestors.slice().reverse(), ...(focus === null ? [] : [focus])]
+    .filter((id) => boundaryIds.has(id))
+    .map((id) => ({ id, parent: enclosing(id) }));
+  return {
+    focus,
+    nodes: [
+      ...inner.map((id) => ({ id, parent: focus, inner: true })),
+      ...outside.map((id) => ({ id, parent: enclosing(id), inner: false })),
+    ],
+    boundaries,
+    edges: [...groups.values()].map((g) => mergeEdge(g.from, g.to, g.relationships)),
+  };
+}
+
+function findStepRelationship(index, step) {
+  const [from, to] = step.reply === true ? [step.to, step.from] : [step.from, step.to];
+  const matches = index.relationships.filter((r) => r.from === from && r.to === to);
+  return (step.relationship && matches.find((r) => r.id === step.relationship)) || matches[0];
+}
+
+function liftFlow(index, view, flow) {
+  const edgeIds = new Set(view.edges.map((e) => e.id));
+  const segments = [];
+  flow.steps.forEach((step, i) => {
+    const from = liftEndpoint(index, view.focus, step.from);
+    const to = liftEndpoint(index, view.focus, step.to);
+    const last = segments[segments.length - 1];
+    if (from === null || to === null) {
+      if (last && last.kind === 'hidden') last.steps.push(i);
+      else segments.push({ kind: 'hidden', steps: [i] });
+    } else if (from === to) {
+      if (last && last.kind === 'internal' && last.element === from) last.steps.push(i);
+      else segments.push({ kind: 'internal', element: from, steps: [i] });
+    } else {
+      const reply = step.reply === true;
+      const edge = reply ? `${to}->${from}` : `${from}->${to}`;
+      const rel = findStepRelationship(index, step);
+      segments.push({
+        kind: 'step',
+        from,
+        to,
+        reply,
+        async: Boolean(rel && rel.async === true),
+        edge: edgeIds.has(edge) ? edge : null,
+        steps: [i],
+      });
+    }
+  });
+  const participants = unique(
+    segments.flatMap((s) => (s.kind === 'step' ? [s.from, s.to] : s.kind === 'internal' ? [s.element] : [])),
+  );
+  return { segments, participants };
+}
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const model = JSON.parse(document.getElementById('c4-model').textContent);
+const index = indexModel(model);
+const flows = model.flows ?? [];
+const flowById = new Map(flows.map((flow) => [flow.id, flow]));
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const narrowQuery = window.matchMedia('(max-width: 720px)');
+
+const dom = Object.fromEntries(
+  [
+    'canvas', 'viewport', 'stage', 'crumbs', 'view-kind', 'flow-select', 'mode-diagram', 'mode-sequence', 'legend',
+    'legend-toggle', 'labels-toggle', 'theme-toggle', 'flowbar', 'flow-name', 'flow-count', 'step-prev', 'step-play', 'step-next',
+    'step-text', 'step-sub', 'step-dots', 'panel', 'panel-chips', 'panel-title', 'panel-tech', 'panel-body',
+    'panel-close', 'tooltip', 'zoom-in', 'zoom-out', 'zoom-fit', 'model-source',
+  ].map((id) => [id.replace(/-(\w)/g, (_, c) => c.toUpperCase()), document.getElementById(id)]),
+);
+
+const KIND_NAMES = { person: 'Person', system: 'Software system', container: 'Container', component: 'Component' };
+const CHILD_NAMES = { system: ['container', 'containers'], container: ['component', 'components'] };
+const RADIUS = { default: 10, webapp: 8, queue: 10, mobile: 18, person: 20 };
+const NODE_W = 240;
+const COMPACT_NODE_W = 200;
+const SPACING = { roomy: { nodesep: 44, ranksep: 56, edgesep: 18 }, tight: { nodesep: 20, ranksep: 28, edgesep: 6 } };
+const PAD = 14;
+const MIN_ZOOM = 0.15;
+const MAX_ZOOM = 3;
+const READABLE_ZOOM = 0.7;
+const DOUBLE_TAP_MS = 300;
+
+const state = { focus: null, selected: null, flow: null, step: 0, mode: 'diagram', labels: false };
+const viewCache = new Map();
+let rendered = { key: null };
+let transform = { x: 0, y: 0, k: 1 };
+let userMoved = false;
+let panelKey = null;
+let playTimer = null;
+let dotFrame = null;
+let pendingFocus = null;
+let focusFirstNode = false;
+let pendingTap = null;
+let tooltipTarget = null;
+let lastSelected = null;
+let theme = 'auto';
+
+function setAttrs(node, attrs) {
+  for (const [key, value] of Object.entries(attrs)) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key === 'text') node.textContent = value;
+    else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else node.setAttribute(key, value === true ? '' : String(value));
+  }
+  return node;
+}
+
+function h(tag, attrs = {}, children = []) {
+  const node = setAttrs(document.createElement(tag), attrs);
+  for (const child of [].concat(children)) if (child !== null && child !== undefined && child !== false) node.append(child);
+  return node;
+}
+
+function s(tag, attrs = {}, children = []) {
+  const node = setAttrs(document.createElementNS(SVG_NS, tag), attrs);
+  for (const child of [].concat(children)) if (child) node.append(child);
+  return node;
+}
+
+function round(n) {
+  return Math.round(n * 10) / 10;
+}
+
+function plural(count, one, many = `${one}s`) {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+const element = (id) => index.elements.get(id);
+const nameOf = (id) => element(id).name;
+const isWithin = (id, ancestor) => ancestry(index, id).includes(ancestor);
+
+function kindName(el) {
+  if (!el.external) return KIND_NAMES[el.kind];
+  return el.kind === 'system' ? 'External system' : `External ${KIND_NAMES[el.kind].toLowerCase()}`;
+}
+
+function childLabel(id) {
+  const [one, many] = CHILD_NAMES[element(id).kind];
+  return plural(index.children.get(id).length, one, many);
+}
+
+function getView(focus) {
+  const key = focus ?? '';
+  if (!viewCache.has(key)) viewCache.set(key, deriveView(index, focus));
+  return viewCache.get(key);
+}
+
+function viewHas(view, id) {
+  return view.nodes.some((n) => n.id === id);
+}
+
+const measure = document.createElement('canvas').getContext('2d');
+const family = getComputedStyle(document.body).fontFamily;
+const FONT = {
+  kind: `700 10.5px ${family}`,
+  tech: `400 11px ${family}`,
+  name: `600 15px ${family}`,
+  desc: `400 12.5px ${family}`,
+  edge: `500 12px ${family}`,
+  edgeTech: `400 11px ${family}`,
+  badge: `700 11.5px ${family}`,
+  boundary: `700 13px ${family}`,
+  seqName: `600 14px ${family}`,
+  seqMeta: `600 11px ${family}`,
+  msg: `500 12.5px ${family}`,
+  msgData: `400 11.5px ${family}`,
+};
+
+function textWidth(text, font) {
+  measure.font = font;
+  return measure.measureText(text).width;
+}
+
+function fitText(text, font, max) {
+  if (textWidth(text, font) <= max) return text;
+  let cut = text;
+  while (cut.length > 1 && textWidth(`${cut}…`, font) > max) cut = cut.slice(0, -1);
+  return `${cut.trimEnd()}…`;
+}
+
+function wrapText(text, font, max, maxLines) {
+  const lines = [];
+  let line = '';
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (!line || textWidth(candidate, font) <= max) line = candidate;
+    else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    kept[maxLines - 1] = fitText(`${kept[maxLines - 1]} ${lines[maxLines]}`, font, max);
+    return kept;
+  }
+  return lines.map((l) => fitText(l, font, max));
+}
+
+function roundedRect(x, y, w, h, r) {
+  return `M${x + r},${y} H${x + w - r} A${r},${r} 0 0 1 ${x + w},${y + r} V${y + h - r} A${r},${r} 0 0 1 ${x + w - r},${y + h} H${x + r} A${r},${r} 0 0 1 ${x},${y + h - r} V${y + r} A${r},${r} 0 0 1 ${x + r},${y} Z`;
+}
+
+function shapePath(geo, dx = 0, dy = 0) {
+  const { w, h } = geo;
+  if (geo.shape === 'database') {
+    return `M${dx},${dy + 9} A${w / 2},9 0 0 1 ${dx + w},${dy + 9} V${dy + h - 9} A${w / 2},9 0 0 1 ${dx},${dy + h - 9} Z`;
+  }
+  return roundedRect(dx, dy, w, h, RADIUS[geo.look]);
+}
+
+function nodeGeometry(id, compact) {
+  const el = element(id);
+  const shape = el.shape ?? 'default';
+  const look = el.kind === 'person' && shape === 'default' ? 'person' : shape;
+  const glyph = look === 'person' || look === 'queue' || look === 'mobile';
+  const top = shape === 'database' || shape === 'webapp' ? 16 : 0;
+  const width = compact ? COMPACT_NODE_W : NODE_W;
+  const inner = width - PAD * 2;
+  const kind = fitText(kindName(el).toUpperCase(), FONT.kind, inner - (glyph ? 26 : 0));
+  const nameLines = wrapText(el.name, FONT.name, inner, 2);
+  const tech = el.technology ? fitText(el.technology, FONT.tech, inner) : null;
+  const descLines = compact ? [] : wrapText(el.description, FONT.desc, inner, 3);
+  const more = hasChildren(index, id) ? `${childLabel(id)} inside ›` : null;
+  const kindY = top + (compact ? 20 : 24);
+  const nameY = kindY + (compact ? 19 : 21);
+  let y = nameY + (nameLines.length - 1) * 19;
+  const techY = tech ? (y += compact ? 16 : 17) : null;
+  const descY = y + 19;
+  if (descLines.length) y = descY + (descLines.length - 1) * 16.5;
+  const moreY = more ? (y += compact ? 20 : 24) : null;
+  const h = Math.ceil(y + (shape === 'database' ? 22 : compact ? 12 : 16));
+  return { id, shape, look, glyph, top, w: width, h, kind, nameLines, tech, descLines, more, kindY, nameY, techY, descY, moreY };
+}
+
+function glyph(geo) {
+  const x = geo.w - PAD - 18;
+  const y = geo.top + 12;
+  if (geo.look === 'person') {
+    return [
+      s('circle', { class: 'glyph', cx: x + 9, cy: y + 4, r: 4 }),
+      s('path', { class: 'glyph', d: `M${x + 1},${y + 17} C${x + 1},${y + 9} ${x + 17},${y + 9} ${x + 17},${y + 17}` }),
+    ];
+  }
+  if (geo.look === 'queue') {
+    return [
+      s('rect', { class: 'glyph', x, y: y + 3, width: 18, height: 11, rx: 5.5 }),
+      s('path', { class: 'glyph', d: `M${x + 6},${y + 3} V${y + 14} M${x + 12},${y + 3} V${y + 14}` }),
+    ];
+  }
+  return [
+    s('rect', { class: 'glyph', x: x + 4, y, width: 11, height: 17, rx: 2.5 }),
+    s('path', { class: 'glyph', d: `M${x + 8},${y + 14} H${x + 11}` }),
+  ];
+}
+
+function nodeLabel(el) {
+  const parts = [`${kindName(el)}: ${el.name}.`, el.technology ? `${el.technology}.` : '', el.description];
+  if (el.confidence === 'inferred') parts.push('Inferred.');
+  if (hasChildren(index, el.id)) parts.push(`Contains ${childLabel(el.id)}; press Enter to open.`);
+  return parts.filter(Boolean).join(' ');
+}
+
+function focusNode(node) {
+  node.g.querySelector('.focus-ring')?.focus({ preventScroll: true });
+}
+
+function kindClasses(el, base) {
+  const classes = [base, `kind-${el.kind}`];
+  if (el.external) classes.push('external');
+  if (el.confidence === 'inferred') classes.push('inferred');
+  return classes.join(' ');
+}
+
+function drawNode(geo, cx, cy) {
+  const el = element(geo.id);
+  const g = s('g', {
+    class: kindClasses(el, 'node'),
+    transform: `translate(${round(cx - geo.w / 2)},${round(cy - geo.h / 2)})`,
+    'data-node': geo.id,
+  });
+  if (geo.more) g.append(s('path', { class: 'stack', d: shapePath(geo, 6, 6) }));
+  g.append(s('path', { class: 'box', d: shapePath(geo) }));
+  if (geo.shape === 'database') g.append(s('path', { class: 'rim', d: `M0,9 A${geo.w / 2},9 0 0 0 ${geo.w},9` }));
+  if (geo.shape === 'webapp') {
+    g.append(s('path', { class: 'rim', d: `M0,16 H${geo.w}` }));
+    for (const x of [12, 20, 28]) g.append(s('circle', { class: 'glyph-dot', cx: x, cy: 8, r: 2.2 }));
+  }
+  if (geo.glyph) g.append(...glyph(geo));
+  g.append(s('text', { class: 'kind-label', x: PAD, y: geo.kindY, text: geo.kind }));
+  geo.nameLines.forEach((line, i) => g.append(s('text', { class: 'name', x: PAD, y: geo.nameY + i * 19, text: line })));
+  if (geo.tech) g.append(s('text', { class: 'tech-label', x: PAD, y: geo.techY, text: geo.tech }));
+  geo.descLines.forEach((line, i) => g.append(s('text', { class: 'desc', x: PAD, y: round(geo.descY + i * 16.5), text: line })));
+  if (geo.more) g.append(s('text', { class: 'more', x: PAD, y: geo.moreY, text: geo.more }));
+  const extra = geo.more ? 6 : 0;
+  g.append(
+    s('rect', {
+      class: 'focus-ring',
+      x: -5,
+      y: -5,
+      width: geo.w + 10 + extra,
+      height: geo.h + 10 + extra,
+      rx: 14,
+      tabindex: '0',
+      role: 'button',
+      'aria-label': nodeLabel(el),
+    }),
+  );
+  return g;
+}
+
+function edgeGeometry(edge) {
+  const lines = wrapText(edge.label, FONT.edge, 150, 2);
+  const tech = edge.technology ? fitText(`[${edge.technology}]`, FONT.edgeTech, 150) : null;
+  const widths = lines.map((l) => textWidth(l, FONT.edge));
+  if (tech) widths.push(textWidth(tech, FONT.edgeTech));
+  return { lines, tech, w: Math.ceil(Math.max(...widths) + 16), h: lines.length * 15 + (tech ? 14 : 0) + 9 };
+}
+
+function curve(points) {
+  const p = points.map((pt) => ({ x: round(pt.x), y: round(pt.y) }));
+  let d = `M${p[0].x},${p[0].y}`;
+  if (p.length === 2) return `${d} L${p[1].x},${p[1].y}`;
+  for (let i = 1; i < p.length - 1; i += 1) {
+    const end = i === p.length - 2 ? p[i + 1] : { x: round((p[i].x + p[i + 1].x) / 2), y: round((p[i].y + p[i + 1].y) / 2) };
+    d += ` Q${p[i].x},${p[i].y} ${end.x},${end.y}`;
+  }
+  return d;
+}
+
+function layoutGraph(view, rankdir, geos, labels, spacing, acyclicer) {
+  const g = new dagre.graphlib.Graph({ compound: true, multigraph: true });
+  g.setGraph({ rankdir, acyclicer, ...spacing, marginx: 36, marginy: 36 });
+  g.setDefaultEdgeLabel(() => ({}));
+  for (const b of view.boundaries) g.setNode(`b:${b.id}`, {});
+  for (const b of view.boundaries) if (b.parent) g.setParent(`b:${b.id}`, `b:${b.parent}`);
+  for (const n of view.nodes) {
+    const geo = geos.get(n.id);
+    g.setNode(`n:${n.id}`, { width: geo.w + (geo.more ? 6 : 0), height: geo.h + (geo.more ? 6 : 0) });
+    if (n.parent) g.setParent(`n:${n.id}`, `b:${n.parent}`);
+  }
+  const ends = new Map();
+  for (const e of view.edges) {
+    const label = labels.get(e.id);
+    const upward = element(e.to).kind === 'person' && element(e.from).kind !== 'person';
+    const [v, w] = upward ? [e.to, e.from] : [e.from, e.to];
+    ends.set(e.id, { v: `n:${v}`, w: `n:${w}`, name: e.id, upward });
+    g.setEdge(`n:${v}`, `n:${w}`, label ? { width: label.w, height: label.h, labelpos: 'c' } : {}, e.id);
+  }
+  dagre.layout(g);
+  return { g, ends, rankdir };
+}
+
+function fitScale(width, height) {
+  const rect = dom.canvas.getBoundingClientRect();
+  const insets = overlayInsets(rect);
+  return Math.min((rect.width - insets.left - insets.right) / width, (rect.height - insets.top - insets.bottom) / height);
+}
+
+function labelsAlwaysShown(view) {
+  return !isDenseView(view) || state.labels;
+}
+
+function edgeLabelNode(label, x, y, edgeId) {
+  const group = s('g', { class: 'edge-label', transform: `translate(${round(x - label.w / 2)},${round(y - label.h / 2)})` });
+  if (edgeId) group.setAttribute('data-label-for', edgeId);
+  group.append(s('rect', { class: 'label-bg', width: label.w, height: label.h, rx: 6 }));
+  label.lines.forEach((text, i) => {
+    group.append(s('text', { class: 'label-text', x: label.w / 2, y: 16 + i * 15, 'text-anchor': 'middle', text }));
+  });
+  if (label.tech) {
+    group.append(s('text', { class: 'label-tech', x: label.w / 2, y: 16 + label.lines.length * 15 - 1, 'text-anchor': 'middle', text: label.tech }));
+  }
+  return group;
+}
+
+function renderDiagram(view) {
+  const labelled = labelsAlwaysShown(view);
+  const dense = isDenseView(view);
+  const spacing = dense ? SPACING.tight : SPACING.roomy;
+  const geos = new Map(view.nodes.map((n) => [n.id, nodeGeometry(n.id, dense)]));
+  const labels = new Map(view.edges.map((e) => [e.id, edgeGeometry(e)]));
+  const acyclicers = dense ? ['dfs', 'greedy'] : ['dfs'];
+  const { g, ends, rankdir } = acyclicers
+    .flatMap((acyclicer) => ['TB', 'LR'].map((dir) => layoutGraph(view, dir, geos, labelled ? labels : new Map(), spacing, acyclicer)))
+    .reduce((best, next) => {
+      const a = best.g.graph();
+      const b = next.g.graph();
+      if (narrowQuery.matches) return b.width < a.width ? next : best;
+      return fitScale(b.width, b.height) > fitScale(a.width, a.height) * 1.08 ? next : best;
+    });
+
+  const boundaryLayer = s('g', { class: 'boundaries' });
+  const edgeLayer = s('g', { class: labelled ? 'edges' : 'edges unlabelled' });
+  const nodeLayer = s('g', { class: 'nodes' });
+  const overlay = s('g', { class: 'overlay' });
+  for (const b of view.boundaries) {
+    const box = g.node(`b:${b.id}`);
+    const el = element(b.id);
+    const x = box.x - box.width / 2 - 4;
+    const y = box.y - box.height / 2 - 4;
+    const kind = ` [${kindName(el)}]`;
+    const title = fitText(el.name, FONT.boundary, Math.max(60, box.width - 28 - textWidth(kind, FONT.boundary)));
+    boundaryLayer.append(
+      s('g', { class: 'boundary' }, [
+        s('rect', { class: 'frame', x: round(x), y: round(y), width: round(box.width + 8), height: round(box.height + 8), rx: 14 }),
+        s('text', { class: 'title', x: round(x + 14), y: round(y + 20) }, [s('tspan', { text: title }), s('tspan', { class: 'subtitle', text: kind })]),
+      ]),
+    );
+  }
+  const edges = new Map();
+  for (const e of view.edges) {
+    const end = ends.get(e.id);
+    const data = g.edge(end);
+    const label = labels.get(e.id);
+    const d = curve(end.upward ? data.points.slice().reverse() : data.points);
+    const line = s('path', { class: 'line', d });
+    const group = s('g', { class: `edge${e.async ? ' async' : ''}`, 'data-edge': e.id }, [s('path', { class: 'hit', d }), line]);
+    if (labelled) group.append(edgeLabelNode(label, data.x, data.y));
+    edgeLayer.append(group);
+    edges.set(e.id, { g: group, line, geo: label, label: { x: data.x, y: data.y, w: label.w, h: label.h } });
+  }
+  const nodes = new Map();
+  for (const n of view.nodes) {
+    const box = g.node(`n:${n.id}`);
+    const geo = geos.get(n.id);
+    const extra = geo.more ? 3 : 0;
+    const node = drawNode(geo, box.x - extra, box.y - extra);
+    nodeLayer.append(node);
+    nodes.set(n.id, { g: node, x: box.x - extra, y: box.y - extra, w: geo.w, h: geo.h });
+  }
+  dom.viewport.replaceChildren(boundaryLayer, edgeLayer, nodeLayer, overlay);
+  if (!labelled) {
+    for (const edge of edges.values()) {
+      const mid = edge.line.getPointAtLength(edge.line.getTotalLength() / 2);
+      edge.label.x = mid.x;
+      edge.label.y = mid.y;
+    }
+  }
+  const graph = g.graph();
+  return { kind: 'diagram', rankdir, labelled, width: graph.width, height: graph.height, nodes, edges, overlay };
+}
+
+function stepOf(flow, seg) {
+  return flow.steps[seg.steps[0]];
+}
+
+function segmentLabels(flow, seg) {
+  return seg.steps.map((i) => flow.steps[i].label);
+}
+
+function renderSequence(view, flow) {
+  const { segments, participants } = liftFlow(index, view, flow);
+  const colW = Math.max(180, ...participants.map((id) => Math.min(280, textWidth(nameOf(id), FONT.seqName) + 44)));
+  const left = 24;
+  const headY = 20;
+  const headH = 62;
+  const bodyW = Math.max(participants.length * colW, 380);
+  const xOf = (id) => left + participants.indexOf(id) * colW + colW / 2;
+  const heads = s('g', { class: 'seq-heads' });
+  for (const id of participants) {
+    const el = element(id);
+    const x = xOf(id);
+    const w = colW - 20;
+    heads.append(
+      s('g', { class: kindClasses(el, 'seq-head'), 'data-head': id }, [
+        s('rect', { class: 'box', x: round(x - w / 2), y: headY, width: w, height: headH, rx: el.kind === 'person' ? 18 : 10 }),
+        s('text', { class: 'name', x: round(x), y: headY + 27, 'text-anchor': 'middle', text: fitText(el.name, FONT.seqName, w - 16) }),
+        s('text', {
+          class: 'meta',
+          x: round(x),
+          y: headY + 45,
+          'text-anchor': 'middle',
+          text: fitText([kindName(el), el.technology].filter(Boolean).join(' · '), FONT.seqMeta, w - 16),
+        }),
+      ]),
+    );
+  }
+  const rowsLayer = s('g', { class: 'seq-rows' });
+  const rows = [];
+  let y = headY + headH + 22;
+  let extraRight = 0;
+  segments.forEach((seg, i) => {
+    const number = String(i + 1);
+    const row = s('g', { class: 'seq-row', 'data-seg': String(i) });
+    const bg = s('rect', { class: 'row-bg', x: 4, y: y - 4, rx: 8 });
+    row.append(bg);
+    let rowH;
+    if (seg.kind === 'step') {
+      const step = stepOf(flow, seg);
+      const xa = xOf(seg.from);
+      const xb = xOf(seg.to);
+      const dir = Math.sign(xb - xa);
+      const span = Math.max(210, Math.abs(xb - xa) - 20);
+      const labelLines = wrapText(step.label, FONT.msg, span, 2);
+      const data = step.data ? fitText(step.data, FONT.msgData, span) : null;
+      const mid = (xa + xb) / 2;
+      labelLines.forEach((text, k) => row.append(s('text', { class: 'msg-label', x: round(mid), y: y + 14 + k * 16, 'text-anchor': 'middle', text })));
+      const lineY = y + 14 + (labelLines.length - 1) * 16 + 14;
+      const style = seg.reply || seg.async ? 'open' : 'sync';
+      row.append(s('path', { class: `msg ${style}${seg.reply ? ' reply' : ''}`, d: `M${round(xa + dir * 12)},${lineY} H${round(xb - dir * 2)}` }));
+      row.append(badge(number, xa, lineY, false));
+      if (data) row.append(s('text', { class: 'msg-data', x: round(mid), y: lineY + 17, 'text-anchor': 'middle', text: data }));
+      rowH = lineY - y + (data ? 26 : 14);
+    } else if (seg.kind === 'internal') {
+      const x = xOf(seg.element);
+      const top = y + 8;
+      const sub = fitText(segmentLabels(flow, seg).join(' → '), FONT.msgData, 300);
+      row.append(s('path', { class: 'msg sync', d: `M${round(x + 10)},${top} H${round(x + 44)} V${top + 22} H${round(x + 12)}` }));
+      row.append(badge(number, x, top, false));
+      row.append(s('text', { class: 'msg-label', x: round(x + 54), y: top + 9, text: plural(seg.steps.length, 'internal step') }));
+      row.append(s('text', { class: 'msg-data', x: round(x + 54), y: top + 26, text: sub }));
+      extraRight = Math.max(extraRight, x + 54 + textWidth(sub, FONT.msgData) + 16 - (left + bodyW));
+      rowH = 46;
+    } else {
+      const x0 = left + 10;
+      const width = bodyW - 20;
+      row.append(s('rect', { class: 'note-box', x: x0, y: y + 2, width, height: 42, rx: 8 }));
+      row.append(badge(number, x0 + 18, y + 23, false));
+      row.append(s('text', { class: 'msg-label', x: x0 + 36, y: y + 19, text: `${plural(seg.steps.length, 'step')} not shown at this level` }));
+      row.append(s('text', { class: 'msg-data', x: x0 + 36, y: y + 35, text: fitText(segmentLabels(flow, seg).join(' → '), FONT.msgData, width - 50) }));
+      rowH = 50;
+    }
+    bg.setAttribute('height', String(rowH));
+    rows.push({ g: row, bg, y, h: rowH });
+    rowsLayer.append(row);
+    y += rowH + 6;
+  });
+  const width = left * 2 + bodyW + Math.max(0, extraRight);
+  for (const row of rows) row.bg.setAttribute('width', String(round(width - 8)));
+  const lifelines = s('g', { class: 'lifelines' });
+  for (const id of participants) {
+    lifelines.append(s('path', { class: 'lifeline', d: `M${round(xOf(id))},${headY + headH} V${y + 6}` }));
+  }
+  const overlay = s('g', { class: 'overlay' });
+  dom.viewport.replaceChildren(lifelines, heads, rowsLayer, overlay);
+  return { kind: 'sequence', width, height: y + 24, rows, heads, overlay };
+}
+
+function badge(text, cx, cy, current) {
+  const w = Math.max(20, textWidth(text, FONT.badge) + 12);
+  return s('g', { class: `badge${current ? ' current' : ''}` }, [
+    s('rect', { class: 'pill', x: round(cx - w / 2), y: round(cy - 10), width: round(w), height: 20, rx: 10 }),
+    s('text', { x: round(cx), y: round(cy + 4), 'text-anchor': 'middle', text }),
+  ]);
+}
+
+function applyTransform() {
+  dom.viewport.setAttribute('transform', `translate(${round(transform.x)},${round(transform.y)}) scale(${Number(transform.k.toPrecision(4))})`);
+}
+
+function overlayInsets(rect) {
+  const insets = { top: 58, right: 16, bottom: 16, left: 16 };
+  if (!dom.legend.hidden && !narrowQuery.matches) {
+    insets.left = Math.max(insets.left, dom.legend.getBoundingClientRect().right - rect.left + 16);
+  }
+  if (!dom.flowbar.hidden && getComputedStyle(dom.flowbar).display !== 'none') {
+    insets.bottom = Math.max(insets.bottom, rect.bottom - dom.flowbar.getBoundingClientRect().top + 12);
+  }
+  if (!dom.panel.hidden) {
+    const panel = dom.panel.getBoundingClientRect();
+    if (panel.top > rect.top + rect.height / 3) insets.bottom = Math.max(insets.bottom, rect.bottom - panel.top + 12);
+    else insets.right = Math.max(insets.right, rect.right - panel.left + 12);
+  }
+  return insets;
+}
+
+function fit(overview = false) {
+  if (!rendered.width) return;
+  const rect = dom.canvas.getBoundingClientRect();
+  const insets = overlayInsets(rect);
+  const availW = Math.max(rect.width - insets.left - insets.right, 80);
+  const availH = Math.max(rect.height - insets.top - insets.bottom, 80);
+  let k = Math.min(availW / rendered.width, availH / rendered.height, 1);
+  let y = insets.top + (availH - rendered.height * k) / 2;
+  let alignLeft = false;
+  if (!overview) {
+    if (rendered.kind === 'sequence' && k < 0.6) {
+      k = Math.min(availW / rendered.width, 1);
+      y = insets.top;
+    }
+    if (narrowQuery.matches && k < READABLE_ZOOM) {
+      k = READABLE_ZOOM;
+      y = insets.top;
+      alignLeft = true;
+    }
+  } else if (rendered.kind === 'sequence' && k < 0.6) {
+    y = insets.top;
+  }
+  k = overview ? k : Math.max(k, MIN_ZOOM);
+  const x = alignLeft ? insets.left : insets.left + (availW - rendered.width * k) / 2;
+  transform = { x, y, k };
+  applyTransform();
+  userMoved = false;
+}
+
+function revealNode(node) {
+  const rect = dom.canvas.getBoundingClientRect();
+  const insets = overlayInsets(rect);
+  const left = transform.x + (node.x - node.w / 2) * transform.k;
+  const right = transform.x + (node.x + node.w / 2) * transform.k;
+  const top = transform.y + (node.y - node.h / 2) * transform.k;
+  const bottom = transform.y + (node.y + node.h / 2) * transform.k;
+  const inside = left >= insets.left && right <= rect.width - insets.right && top >= insets.top && bottom <= rect.height - insets.bottom;
+  if (inside) return;
+  const cx = (insets.left + rect.width - insets.right) / 2;
+  const cy = (insets.top + rect.height - insets.bottom) / 2;
+  transform = { ...transform, x: transform.x + cx - (left + right) / 2, y: transform.y + cy - (top + bottom) / 2 };
+  applyTransform();
+}
+
+function zoomAt(clientX, clientY, factor) {
+  const rect = dom.canvas.getBoundingClientRect();
+  const px = clientX - rect.left;
+  const py = clientY - rect.top;
+  const k = Math.min(MAX_ZOOM, Math.max(Math.min(MIN_ZOOM, transform.k), transform.k * factor));
+  const wx = (px - transform.x) / transform.k;
+  const wy = (py - transform.y) / transform.k;
+  transform = { k, x: px - wx * k, y: py - wy * k };
+  applyTransform();
+  userMoved = true;
+}
+
+function zoomCenter(factor) {
+  const rect = dom.canvas.getBoundingClientRect();
+  zoomAt(rect.left + rect.width / 2, rect.top + rect.height / 2, factor);
+}
+
+function panBy(dx, dy) {
+  transform = { ...transform, x: transform.x + dx, y: transform.y + dy };
+  applyTransform();
+  userMoved = true;
+}
+
+function hashFor(next) {
+  const params = new URLSearchParams();
+  if (next.focus) params.set('view', next.focus);
+  if (next.flow) {
+    params.set('flow', next.flow);
+    params.set('step', String(next.step + 1));
+  }
+  if (next.mode === 'sequence' && next.flow) params.set('mode', 'sequence');
+  if (next.selected) params.set('sel', next.selected);
+  if (next.labels) params.set('labels', 'all');
+  return params.toString();
+}
+
+function validSelection(selection, focus) {
+  if (!selection) return false;
+  if (selection.startsWith('edge:')) return getView(focus).edges.some((e) => e.id === selection.slice(5));
+  return index.elements.has(selection);
+}
+
+function readHash() {
+  const params = new URLSearchParams(location.hash.slice(1));
+  const view = params.get('view');
+  const focus = view && index.elements.has(view) && hasChildren(index, view) ? view : null;
+  const flowParam = params.get('flow');
+  const flow = flowParam && flowById.has(flowParam) ? flowParam : null;
+  const stepNumber = Number.parseInt(params.get('step') ?? '1', 10);
+  const step = flow && stepNumber >= 1 && stepNumber <= flowById.get(flow).steps.length ? stepNumber - 1 : 0;
+  const mode = params.get('mode') === 'sequence' && flow ? 'sequence' : 'diagram';
+  const selection = params.get('sel');
+  return { focus, flow, step, mode, labels: params.get('labels') === 'all', selected: validSelection(selection, focus) ? selection : null };
+}
+
+function navigate(patch, push = false) {
+  const next = { ...state, ...patch };
+  const hash = hashFor(next);
+  if (hash === location.hash.slice(1)) {
+    Object.assign(state, next);
+    update();
+  } else if (push) {
+    location.hash = hash;
+  } else {
+    location.replace(`#${hash}`);
+  }
+}
+
+function select(selection) {
+  navigate({ selected: selection }, false);
+}
+
+function drill(id) {
+  if (!hasChildren(index, id)) {
+    select(id);
+    return;
+  }
+  stopPlay();
+  hideTooltip();
+  navigate({ focus: id, selected: null }, true);
+}
+
+function goUp() {
+  if (state.focus === null) return;
+  pendingFocus = state.focus;
+  navigate({ focus: element(state.focus).parent ?? null, selected: null }, true);
+}
+
+function reveal(id) {
+  if (state.mode === 'diagram' && viewHas(getView(state.focus), id)) {
+    select(id);
+    return;
+  }
+  navigate({ focus: element(id).parent ?? null, selected: id, mode: 'diagram' }, true);
+}
+
+function currentFlow() {
+  return state.flow ? flowById.get(state.flow) : null;
+}
+
+function currentSegments() {
+  const flow = currentFlow();
+  return flow ? liftFlow(index, getView(state.focus), flow).segments : [];
+}
+
+function segmentIndex(segments) {
+  const i = segments.findIndex((seg) => seg.steps.includes(state.step));
+  return i < 0 ? 0 : i;
+}
+
+function goToSegment(i) {
+  const segments = currentSegments();
+  if (i < 0 || i >= segments.length) return;
+  navigate({ step: segments[i].steps[0] }, false);
+}
+
+function stopPlay() {
+  if (playTimer) clearInterval(playTimer);
+  playTimer = null;
+  updatePlayButton();
+}
+
+function startPlay() {
+  const segments = currentSegments();
+  if (segments.length === 0) return;
+  if (segmentIndex(segments) >= segments.length - 1) goToSegment(0);
+  playTimer = setInterval(() => {
+    const all = currentSegments();
+    const i = segmentIndex(all);
+    if (i >= all.length - 1) stopPlay();
+    else goToSegment(i + 1);
+  }, 1700);
+  updatePlayButton();
+}
+
+function updatePlayButton() {
+  dom.stepPlay.textContent = playTimer ? 'Pause' : 'Play';
+  dom.stepPlay.setAttribute('aria-pressed', playTimer ? 'true' : 'false');
+  dom.stepPlay.setAttribute('aria-label', playTimer ? 'Pause the flow' : 'Play the flow');
+}
+
+function stopDot() {
+  if (dotFrame) cancelAnimationFrame(dotFrame);
+  dotFrame = null;
+}
+
+function animateDot(path, reverse, overlay) {
+  if (reduceMotion) return;
+  const length = path.getTotalLength();
+  const dot = s('circle', { class: 'flow-dot', r: 5.5 });
+  overlay.append(dot);
+  const start = performance.now();
+  const period = Math.min(2200, Math.max(900, length * 5));
+  const tick = (now) => {
+    const t = ((now - start) % period) / period;
+    const point = path.getPointAtLength((reverse ? 1 - t : t) * length);
+    dot.setAttribute('cx', round(point.x));
+    dot.setAttribute('cy', round(point.y));
+    dotFrame = requestAnimationFrame(tick);
+  };
+  dotFrame = requestAnimationFrame(tick);
+}
+
+function applyDiagramState(view, flow) {
+  stopDot();
+  rendered.overlay.replaceChildren();
+  for (const [id, node] of rendered.nodes) {
+    node.g.classList.toggle('selected', state.selected === id);
+    node.g.classList.remove('dim', 'flow-current');
+  }
+  for (const [id, edge] of rendered.edges) {
+    edge.g.classList.toggle('selected', state.selected === `edge:${id}`);
+    edge.g.classList.remove('dim', 'in-flow', 'current', 'linked', 'faded');
+  }
+  const segments = flow ? liftFlow(index, view, flow).segments : [];
+  const current = flow ? segmentIndex(segments) : 0;
+  const seg = segments[current];
+  const withLabel = new Set();
+  if (!rendered.labelled) {
+    if (state.selected?.startsWith('edge:')) withLabel.add(state.selected.slice(5));
+    else if (state.selected && rendered.nodes.has(state.selected)) {
+      for (const e of view.edges) if (e.from === state.selected || e.to === state.selected) withLabel.add(e.id);
+    }
+    if (seg?.kind === 'step' && seg.edge) withLabel.add(seg.edge);
+    if (!flow) {
+      for (const [id, edge] of rendered.edges) {
+        edge.g.classList.toggle('linked', withLabel.has(id));
+        edge.g.classList.toggle('faded', withLabel.size > 0 && !withLabel.has(id));
+      }
+    }
+    for (const id of withLabel) {
+      const edge = rendered.edges.get(id);
+      rendered.overlay.append(edgeLabelNode(edge.geo, edge.label.x, edge.label.y, id));
+    }
+  }
+  if (!flow) return;
+  const involved = new Set();
+  const edgeNumbers = new Map();
+  const internalNumbers = new Map();
+  const push = (map, key, value) => map.set(key, [...(map.get(key) ?? []), value]);
+  segments.forEach((seg, i) => {
+    if (seg.kind === 'step') {
+      involved.add(seg.from);
+      involved.add(seg.to);
+      if (seg.edge) push(edgeNumbers, seg.edge, i);
+    } else if (seg.kind === 'internal') {
+      involved.add(seg.element);
+      push(internalNumbers, seg.element, i);
+    }
+  });
+  for (const [id, node] of rendered.nodes) node.g.classList.toggle('dim', !involved.has(id));
+  for (const [id, edge] of rendered.edges) {
+    edge.g.classList.toggle('dim', !edgeNumbers.has(id));
+    edge.g.classList.toggle('in-flow', edgeNumbers.has(id));
+  }
+  for (const [id, numbers] of edgeNumbers) {
+    const { label } = rendered.edges.get(id);
+    const text = numbers.map((n) => n + 1).join(', ');
+    const w = Math.max(20, textWidth(text, FONT.badge) + 12);
+    const beside = rendered.labelled || withLabel.has(id);
+    rendered.overlay.append(badge(text, beside ? label.x - label.w / 2 - w / 2 - 4 : label.x, label.y, numbers.includes(current)));
+  }
+  for (const [id, numbers] of internalNumbers) {
+    const node = rendered.nodes.get(id);
+    if (!node) continue;
+    const text = `${numbers.map((n) => n + 1).join(', ')} internal`;
+    const w = textWidth(text, FONT.badge) + 12;
+    rendered.overlay.append(badge(text, node.x - node.w / 2 + 12 + w / 2, node.y - node.h / 2, numbers.includes(current)));
+  }
+  if (seg && seg.kind === 'step' && seg.edge) {
+    const edge = rendered.edges.get(seg.edge);
+    edge.g.classList.add('current');
+    edge.g.parentNode.append(edge.g);
+    animateDot(edge.line, seg.reply, rendered.overlay);
+  } else if (seg && seg.kind === 'internal' && rendered.nodes.has(seg.element)) {
+    rendered.nodes.get(seg.element).g.classList.add('flow-current');
+  }
+}
+
+function applySequenceState(flow) {
+  const segments = liftFlow(index, getView(state.focus), flow).segments;
+  const current = segmentIndex(segments);
+  rendered.rows.forEach((row, i) => {
+    row.g.classList.toggle('current', i === current);
+    const pill = row.g.querySelector('.badge');
+    if (pill) pill.classList.toggle('current', i === current);
+  });
+  for (const head of rendered.heads.children) head.classList.toggle('selected', head.getAttribute('data-head') === state.selected);
+  const row = rendered.rows[current];
+  if (row && !userMoved) {
+    const rect = dom.canvas.getBoundingClientRect();
+    const top = transform.y + row.y * transform.k;
+    const bottom = transform.y + (row.y + row.h) * transform.k;
+    const insets = overlayInsets(rect);
+    if (top < insets.top || bottom > rect.height - insets.bottom) {
+      transform = { ...transform, y: transform.y + (insets.top + 20 - top) };
+      applyTransform();
+    }
+  }
+}
+
+function renderCrumbs() {
+  const chain = state.focus ? ancestry(index, state.focus).reverse() : [];
+  const items = [{ id: null, label: 'Context' }, ...chain.map((id) => ({ id, label: nameOf(id) }))];
+  dom.crumbs.replaceChildren(
+    ...items.map((item, i) =>
+      h('li', {}, [
+        i === items.length - 1
+          ? h('span', { 'aria-current': 'page', text: item.label })
+          : h('button', { type: 'button', text: item.label, onclick: () => navigate({ focus: item.id, selected: null }, true) }),
+      ]),
+    ),
+  );
+  dom.viewKind.textContent =
+    state.focus === null
+      ? 'System context view'
+      : `${element(state.focus).kind === 'system' ? 'Container' : 'Component'} view · ${childLabel(state.focus)}`;
+}
+
+function renderToolbar() {
+  dom.flowSelect.value = state.flow ?? '';
+  const sequence = state.mode === 'sequence' && Boolean(state.flow);
+  const dense = !sequence && isDenseView(getView(state.focus));
+  dom.labelsToggle.hidden = !dense;
+  dom.labelsToggle.setAttribute('aria-pressed', String(state.labels));
+  dom.modeDiagram.setAttribute('aria-pressed', String(!sequence));
+  dom.modeSequence.setAttribute('aria-pressed', String(sequence));
+}
+
+function stepDescription(flow, seg) {
+  if (seg.kind === 'step') {
+    const step = stepOf(flow, seg);
+    const notes = [];
+    if (step.data) notes.push(`Data: ${step.data}`);
+    if (seg.reply) notes.push('Reply');
+    if (seg.async) notes.push('Asynchronous');
+    if (!seg.edge && state.mode === 'diagram') notes.push('Not drawn in this view');
+    return { text: `${nameOf(seg.from)} → ${nameOf(seg.to)}: ${step.label}`, sub: notes.join(' · ') };
+  }
+  const labels = segmentLabels(flow, seg).join(' → ');
+  if (seg.kind === 'internal') {
+    const hint = hasChildren(index, seg.element) ? ' · open it to see these steps' : '';
+    return { text: `${nameOf(seg.element)}: ${plural(seg.steps.length, 'internal step')}`, sub: `${labels}${hint}` };
+  }
+  return { text: `${plural(seg.steps.length, 'step')} not shown at this level`, sub: labels };
+}
+
+function renderFlowbar(view, flow) {
+  dom.stage.classList.toggle('flow-open', Boolean(flow));
+  if (!flow) {
+    dom.flowbar.hidden = true;
+    return;
+  }
+  dom.flowbar.hidden = false;
+  const { segments } = liftFlow(index, view, flow);
+  const current = segmentIndex(segments);
+  dom.flowName.textContent = flow.name;
+  dom.flowName.title = flow.description ?? '';
+  const total = segments.length === flow.steps.length ? '' : ` (${plural(flow.steps.length, 'step')} in full)`;
+  dom.flowCount.textContent = `Step ${current + 1} of ${segments.length}${total}`;
+  const { text, sub } = stepDescription(flow, segments[current]);
+  dom.stepText.textContent = text;
+  dom.stepSub.textContent = sub;
+  dom.stepPrev.disabled = current === 0;
+  dom.stepNext.disabled = current === segments.length - 1;
+  const hadFocus = dom.stepDots.contains(document.activeElement);
+  dom.stepDots.replaceChildren(
+    ...segments.map((seg, i) => {
+      const { text: label } = stepDescription(flow, seg);
+      return h('li', {}, [
+        h('button', {
+          type: 'button',
+          class: `kind-${seg.kind}`,
+          'aria-label': `Step ${i + 1}: ${label}`,
+          'aria-current': i === current ? 'step' : false,
+          text: String(i + 1),
+          onclick: () => {
+            stopPlay();
+            goToSegment(i);
+          },
+        }),
+      ]);
+    }),
+  );
+  const active = dom.stepDots.children[current]?.firstChild;
+  if (active) {
+    if (hadFocus) active.focus();
+    const list = dom.stepDots;
+    const offset = active.offsetLeft - list.offsetLeft;
+    if (offset < list.scrollLeft || offset + active.offsetWidth > list.scrollLeft + list.clientWidth) list.scrollLeft = offset - 40;
+  }
+}
+
+function factsList(facts, limit = Infinity) {
+  const entries = Object.entries(facts);
+  const dl = h('dl', { class: 'facts' });
+  for (const [key, value] of entries.slice(0, limit)) dl.append(h('dt', { text: key }), h('dd', { text: value }));
+  if (entries.length > limit) dl.append(h('dt', { text: '…' }), h('dd', { text: `${entries.length - limit} more in details` }));
+  return dl;
+}
+
+function collapsibleList(items, render, { plain = false, limit = 4 } = {}) {
+  const list = h('ul', { class: `items${plain ? ' plain' : ''}` });
+  items.forEach((item, i) => list.append(h('li', i >= limit ? { class: 'hidden-item' } : {}, [render(item)])));
+  if (items.length <= limit) return [list];
+  const label = `Show ${items.length - limit} more`;
+  const toggle = h('button', { type: 'button', class: 'more-toggle', 'aria-expanded': 'false', text: label });
+  toggle.addEventListener('click', () => {
+    const open = list.classList.toggle('expanded');
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'Show fewer' : label;
+  });
+  return [list, toggle];
+}
+
+function section(title, count, content, open) {
+  const details = h('details', open ? { open: true } : {});
+  details.append(h('summary', {}, [title, count === null ? null : h('span', { class: 'count', text: String(count) })]), ...content);
+  return details;
+}
+
+function chip(text, classes) {
+  return h('span', { class: `chip ${classes}`, text });
+}
+
+function evidence(refs) {
+  return collapsibleList(refs, (ref) => h('span', { class: 'code', text: ref.line ? `${ref.path}:${ref.line}` : ref.path }), { plain: true });
+}
+
+function sourceNote() {
+  return model.source ? h('p', { class: 'muted', text: `In ${model.source.repository} at ${model.source.commit}` }) : null;
+}
+
+function relationRows(id) {
+  const view = getView(state.focus);
+  if (state.mode === 'diagram' && viewHas(view, id)) {
+    return view.edges
+      .filter((e) => e.from === id || e.to === id)
+      .map((e) => ({ out: e.from === id, other: e.from === id ? e.to : e.from, label: e.label, technology: e.technology, edge: e }));
+  }
+  return index.relationships
+    .filter((r) => isWithin(r.from, id) !== isWithin(r.to, id))
+    .map((r) => {
+      const out = isWithin(r.from, id);
+      return { out, other: out ? r.to : r.from, label: r.label, technology: r.technology, edge: null };
+    });
+}
+
+function relationRow(row) {
+  return h('div', { class: 'rel-row' }, [
+    h('div', { class: 'rel-head' }, [
+      h('span', { class: 'rel-dir', 'aria-label': row.out ? 'Outgoing to' : 'Incoming from', text: row.out ? 'to →' : 'from ←' }),
+      h('button', { type: 'button', class: 'link', text: nameOf(row.other), onclick: () => reveal(row.other) }),
+    ]),
+    h('div', { class: 'rel-label', text: row.label }),
+    row.technology ? h('div', { class: 'rel-tech', text: row.technology }) : null,
+    row.edge && row.edge.relationships.length > 1
+      ? h('button', {
+          type: 'button',
+          class: 'more-toggle',
+          text: `${row.edge.relationships.length} relationships merged ›`,
+          onclick: () => select(`edge:${row.edge.id}`),
+        })
+      : null,
+  ]);
+}
+
+function flowButton(flow, firstStep) {
+  return h('button', {
+    type: 'button',
+    class: 'link',
+    text: `${flow.name} (${plural(flow.steps.length, 'step')})`,
+    onclick: () => {
+      stopPlay();
+      navigate({ flow: flow.id, step: firstStep }, false);
+    },
+  });
+}
+
+function renderElementPanel(id) {
+  const el = element(id);
+  dom.panelChips.replaceChildren(
+    ...[
+      chip(kindName(el), `kind-${el.kind}${el.external ? ' external' : ''}`),
+      el.confidence === 'inferred' ? chip('Inferred', 'plain inferred') : null,
+    ].filter(Boolean),
+  );
+  dom.panelTitle.textContent = el.name;
+  dom.panelTech.textContent = el.technology ?? '';
+  const body = [h('p', { class: 'lead', text: el.description })];
+  if (el.summary) body.push(h('p', { text: el.summary }));
+  if (el.facts) body.push(factsList(el.facts));
+  if (el.confidence === 'inferred') body.push(h('p', { class: 'notice', text: 'Inferred from indirect evidence; not confirmed in the code.' }));
+  if (hasChildren(index, id)) {
+    body.push(h('button', { type: 'button', class: 'primary', text: `Open ${childLabel(id)} ›`, onclick: () => {
+      focusFirstNode = true;
+      drill(id);
+    } }));
+  }
+  const relations = relationRows(id);
+  if (relations.length) body.push(section('Relationships', relations.length, collapsibleList(relations, relationRow, { plain: true, limit: 5 }), true));
+  (el.details ?? []).forEach((detail, i) => {
+    body.push(section(detail.title, detail.items.length, collapsibleList(detail.items, (item) => item), i === 0));
+  });
+  const involved = flows
+    .map((flow) => ({ flow, first: flow.steps.findIndex((st) => isWithin(st.from, id) || isWithin(st.to, id)) }))
+    .filter((f) => f.first >= 0);
+  if (involved.length) {
+    body.push(section('Flows', involved.length, collapsibleList(involved, (f) => flowButton(f.flow, f.first), { plain: true }), true));
+  }
+  if (el.source?.length) body.push(section('Code evidence', el.source.length, [sourceNote(), ...evidence(el.source)].filter(Boolean), false));
+  dom.panelBody.replaceChildren(...body);
+}
+
+function renderEdgePanel(edgeId) {
+  const edge = getView(state.focus).edges.find((e) => e.id === edgeId);
+  dom.panelChips.replaceChildren(
+    ...[
+      chip('Relationship', 'plain'),
+      edge.async ? chip('Async', 'plain') : null,
+      edge.relationships.length > 1 ? chip(`${edge.relationships.length} merged`, 'plain') : null,
+    ].filter(Boolean),
+  );
+  dom.panelTitle.textContent = `${nameOf(edge.from)} → ${nameOf(edge.to)}`;
+  dom.panelTech.textContent = edge.technology;
+  const body = [];
+  if (edge.relationships.length > 1) {
+    body.push(h('p', { class: 'muted', text: 'Several relationships between elements inside these boxes are drawn as this one line.' }));
+  }
+  const rows = edge.relationships.map((rel) =>
+    h('div', { class: 'rel-row' }, [
+      h('div', { class: 'rel-head' }, [
+        h('button', { type: 'button', class: 'link', text: nameOf(rel.from), onclick: () => reveal(rel.from) }),
+        h('span', { class: 'rel-dir', text: '→' }),
+        h('button', { type: 'button', class: 'link', text: nameOf(rel.to), onclick: () => reveal(rel.to) }),
+      ]),
+      h('div', { class: 'rel-label', text: rel.label }),
+      rel.technology || rel.async
+        ? h('div', { class: 'rel-tech', text: [rel.technology, rel.async ? 'asynchronous' : null].filter(Boolean).join(' · ') })
+        : null,
+      rel.details ? h('div', { class: 'rel-tech', text: rel.details }) : null,
+      ...(rel.source?.length ? evidence(rel.source) : []),
+    ]),
+  );
+  body.push(section(edge.relationships.length > 1 ? 'Relationships' : 'Relationship', edge.relationships.length, rows, true));
+  const view = getView(state.focus);
+  const using = flows
+    .map((flow) => ({ flow, seg: liftFlow(index, view, flow).segments.find((seg) => seg.edge === edge.id) }))
+    .filter((f) => f.seg);
+  if (using.length) {
+    body.push(section('Flows', using.length, collapsibleList(using, (f) => flowButton(f.flow, f.seg.steps[0]), { plain: true }), true));
+  }
+  dom.panelBody.replaceChildren(...body);
+}
+
+function renderPanel() {
+  const key = `${state.focus}|${state.mode}|${state.selected}`;
+  const open = Boolean(state.selected);
+  dom.panel.hidden = !open;
+  dom.stage.classList.toggle('panel-open', open);
+  if (!open || key === panelKey) {
+    panelKey = open ? key : null;
+    return;
+  }
+  panelKey = key;
+  if (state.selected.startsWith('edge:')) renderEdgePanel(state.selected.slice(5));
+  else renderElementPanel(state.selected);
+  dom.panelBody.scrollTop = 0;
+}
+
+function update() {
+  const view = getView(state.focus);
+  const flow = currentFlow();
+  const sequence = state.mode === 'sequence' && flow;
+  const key = sequence
+    ? `sequence|${state.focus ?? ''}|${flow.id}`
+    : `diagram|${state.focus ?? ''}|${labelsAlwaysShown(view) ? 'labelled' : 'unlabelled'}`;
+  const relayout = key !== rendered.key;
+  const flowbarWasOpen = !dom.flowbar.hidden;
+  renderCrumbs();
+  renderToolbar();
+  renderFlowbar(view, flow);
+  renderPanel();
+  if (relayout) {
+    stopDot();
+    hideTooltip();
+    rendered = sequence ? renderSequence(view, flow) : renderDiagram(view);
+    rendered.key = key;
+    fit();
+  } else if (flowbarWasOpen !== !dom.flowbar.hidden && !userMoved) {
+    fit();
+  }
+  if (sequence) applySequenceState(flow);
+  else applyDiagramState(view, flow);
+  if (state.selected !== lastSelected) {
+    lastSelected = state.selected;
+    if (!sequence && state.selected && rendered.nodes.has(state.selected)) revealNode(rendered.nodes.get(state.selected));
+  }
+  if (pendingFocus) {
+    const node = rendered.nodes?.get(pendingFocus);
+    pendingFocus = null;
+    if (node) focusNode(node);
+    else dom.canvas.focus({ preventScroll: true });
+  }
+  if (focusFirstNode) {
+    focusFirstNode = false;
+    const first = rendered.nodes?.values().next().value;
+    if (first) focusNode(first);
+    else dom.canvas.focus({ preventScroll: true });
+  }
+}
+
+function nodeTooltip(id) {
+  const el = element(id);
+  const parts = [
+    h('div', { class: 'tip-title', text: el.name }),
+    h('div', { class: 'tip-meta', text: [kindName(el), el.technology].filter(Boolean).join(' · ') }),
+    h('p', { text: el.summary ?? el.description }),
+  ];
+  if (el.facts) parts.push(factsList(el.facts, 6));
+  if (el.confidence === 'inferred') parts.push(h('p', { class: 'tip-meta', text: 'Inferred: not confirmed in the code' }));
+  parts.push(h('div', { class: 'tip-hint', text: hasChildren(index, id) ? `Double-click to open ${childLabel(id)}` : 'Click for details' }));
+  return parts;
+}
+
+function edgeTooltip(edgeId) {
+  const edge = getView(state.focus).edges.find((e) => e.id === edgeId);
+  const meta = [edge.technology, edge.async ? 'asynchronous' : null].filter(Boolean).join(' · ');
+  const parts = [h('div', { class: 'tip-title', text: `${nameOf(edge.from)} → ${nameOf(edge.to)}` })];
+  if (meta) parts.push(h('div', { class: 'tip-meta', text: meta }));
+  const lifted = (rel) => rel.from !== edge.from || rel.to !== edge.to;
+  if (edge.relationships.length === 1 && !lifted(edge.relationships[0])) {
+    parts.push(h('p', { text: edge.label }));
+    if (edge.relationships[0].details) parts.push(h('p', { class: 'tip-meta', text: edge.relationships[0].details }));
+  } else {
+    parts.push(h('p', { text: edge.relationships.length > 1 ? `${edge.relationships.length} relationships:` : 'Lifted from:' }));
+    const list = h('ul');
+    for (const rel of edge.relationships.slice(0, 6)) {
+      list.append(
+        h('li', {}, [
+          rel.label,
+          h('div', { class: 'tip-meta', text: [`${nameOf(rel.from)} → ${nameOf(rel.to)}`, rel.technology].filter(Boolean).join(' · ') }),
+        ]),
+      );
+    }
+    if (edge.relationships.length > 6) list.append(h('li', { text: `${edge.relationships.length - 6} more` }));
+    parts.push(list);
+  }
+  parts.push(h('div', { class: 'tip-hint', text: 'Click for details' }));
+  return parts;
+}
+
+function placeTooltip(anchor) {
+  const tip = dom.tooltip;
+  const tw = tip.offsetWidth;
+  const th = tip.offsetHeight;
+  let x;
+  let y;
+  if ('width' in anchor) {
+    x = anchor.left + anchor.width / 2 - tw / 2;
+    y = anchor.bottom + 8;
+    if (y + th > window.innerHeight - 8) y = anchor.top - th - 8;
+  } else {
+    x = anchor.x + 14;
+    y = anchor.y + 18;
+    if (x + tw > window.innerWidth - 8) x = anchor.x - tw - 14;
+    if (y + th > window.innerHeight - 8) y = anchor.y - th - 14;
+  }
+  tip.style.left = `${Math.round(Math.max(8, Math.min(x, window.innerWidth - tw - 8)))}px`;
+  tip.style.top = `${Math.round(Math.max(8, Math.min(y, window.innerHeight - th - 8)))}px`;
+}
+
+function showTooltip(target, anchor) {
+  if (target !== tooltipTarget) {
+    const [type, id] = target.split('|');
+    if (type === 'node') dom.tooltip.replaceChildren(...nodeTooltip(id));
+    else dom.tooltip.replaceChildren(...edgeTooltip(id));
+    tooltipTarget = target;
+  }
+  dom.tooltip.hidden = false;
+  placeTooltip(anchor);
+}
+
+function hideTooltip() {
+  dom.tooltip.hidden = true;
+  tooltipTarget = null;
+}
+
+const lineSamples = new WeakMap();
+
+function sampledLine(line) {
+  let points = lineSamples.get(line);
+  if (!points) {
+    const length = line.getTotalLength();
+    const steps = Math.max(16, Math.ceil(length / 3));
+    points = [];
+    for (let i = 0; i <= steps; i += 1) {
+      const p = line.getPointAtLength((length * i) / steps);
+      points.push({ x: p.x, y: p.y });
+    }
+    lineSamples.set(line, points);
+  }
+  return points;
+}
+
+function nearestEdge(own, point) {
+  const candidates = [...new Set(document.elementsFromPoint(point.x, point.y).map((el) => el.closest?.('[data-edge]')).filter(Boolean))];
+  if (candidates.length < 2) return own;
+  const local = new DOMPoint(point.x, point.y).matrixTransform(dom.viewport.getScreenCTM().inverse());
+  let best = own;
+  let bestDistance = Infinity;
+  for (const group of candidates) {
+    const line = group.querySelector('path.line');
+    if (!line) continue;
+    for (const p of sampledLine(line)) {
+      const d = Math.hypot(p.x - local.x, p.y - local.y);
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = group;
+      }
+    }
+  }
+  return best;
+}
+
+function hoverTarget(node, point) {
+  const el = node.closest?.('[data-node], [data-edge], [data-head]');
+  if (!el) return null;
+  if (el.hasAttribute('data-edge')) return `edge|${nearestEdge(el, point).getAttribute('data-edge')}`;
+  return `node|${el.getAttribute('data-node') ?? el.getAttribute('data-head')}`;
+}
+
+const pointers = new Map();
+let gesture = null;
+
+function distance(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y);
+}
+
+function commitTap() {
+  if (!pendingTap) return;
+  const { id } = pendingTap;
+  cancelTap();
+  select(id);
+}
+
+function cancelTap() {
+  if (pendingTap) clearTimeout(pendingTap.timer);
+  pendingTap = null;
+}
+
+function handleTap(target, pointerType, point) {
+  const nodeEl = target.closest?.('[data-node]');
+  const headEl = target.closest?.('[data-head]');
+  const hitEdge = target.closest?.('[data-edge]');
+  const edgeEl = hitEdge ? nearestEdge(hitEdge, point) : null;
+  const rowEl = target.closest?.('[data-seg]');
+  const id = nodeEl?.getAttribute('data-node') ?? headEl?.getAttribute('data-head');
+  if (id) {
+    if (pointerType !== 'mouse' && hasChildren(index, id)) {
+      if (pendingTap?.id === id) {
+        cancelTap();
+        drill(id);
+        return;
+      }
+      cancelTap();
+      pendingTap = { id, timer: setTimeout(commitTap, DOUBLE_TAP_MS) };
+      return;
+    }
+    cancelTap();
+    select(id);
+    return;
+  }
+  cancelTap();
+  if (edgeEl) {
+    select(`edge:${edgeEl.getAttribute('data-edge')}`);
+  } else if (rowEl) {
+    stopPlay();
+    goToSegment(Number(rowEl.getAttribute('data-seg')));
+  } else if (state.selected) {
+    select(null);
+  }
+}
+
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!e.target.closest?.('[data-node], [data-head]')) cancelTap();
+  },
+  true,
+);
+
+dom.canvas.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 1) {
+    gesture = { type: 'pending', pointer: e.pointerId, start: { x: e.clientX, y: e.clientY }, origin: { ...transform }, target: e.target };
+  } else if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    gesture = { type: 'pinch', dist: distance(a, b), mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, origin: { ...transform } };
+    hideTooltip();
+  }
+});
+
+dom.canvas.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) {
+    if (e.pointerType !== 'mouse' || gesture) return;
+    const target = hoverTarget(e.target, { x: e.clientX, y: e.clientY });
+    if (target) showTooltip(target, { x: e.clientX, y: e.clientY });
+    else if (tooltipTarget) hideTooltip();
+    return;
+  }
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!gesture) return;
+  if (gesture.type === 'pending' && distance(gesture.start, { x: e.clientX, y: e.clientY }) > 5) {
+    gesture.type = 'pan';
+    dom.canvas.setPointerCapture(e.pointerId);
+    dom.canvas.classList.add('panning');
+    hideTooltip();
+  }
+  if (gesture.type === 'pan' && e.pointerId === gesture.pointer) {
+    transform = { ...gesture.origin, x: gesture.origin.x + e.clientX - gesture.start.x, y: gesture.origin.y + e.clientY - gesture.start.y };
+    applyTransform();
+    userMoved = true;
+  } else if (gesture.type === 'pinch' && pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const rect = dom.canvas.getBoundingClientRect();
+    const k = Math.min(MAX_ZOOM, Math.max(Math.min(MIN_ZOOM, gesture.origin.k), (gesture.origin.k * distance(a, b)) / gesture.dist));
+    const wx = (gesture.mid.x - rect.left - gesture.origin.x) / gesture.origin.k;
+    const wy = (gesture.mid.y - rect.top - gesture.origin.y) / gesture.origin.k;
+    const mid = { x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top };
+    transform = { k, x: mid.x - wx * k, y: mid.y - wy * k };
+    applyTransform();
+    userMoved = true;
+  }
+});
+
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (gesture?.type === 'pending' && e.type === 'pointerup') handleTap(gesture.target, e.pointerType, gesture.start);
+  if (pointers.size === 0) {
+    gesture = null;
+    dom.canvas.classList.remove('panning');
+  } else if (gesture?.type === 'pinch') {
+    gesture = { type: 'done' };
+  }
+}
+
+dom.canvas.addEventListener('pointerup', endPointer);
+dom.canvas.addEventListener('pointercancel', endPointer);
+dom.canvas.addEventListener('pointerleave', (e) => {
+  if (e.pointerType === 'mouse' && !pointers.size) hideTooltip();
+});
+
+dom.canvas.addEventListener('dblclick', (e) => {
+  const el = e.target.closest?.('[data-node], [data-head]');
+  if (el) drill(el.getAttribute('data-node') ?? el.getAttribute('data-head'));
+});
+
+dom.canvas.addEventListener(
+  'wheel',
+  (e) => {
+    e.preventDefault();
+    hideTooltip();
+    zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002)));
+  },
+  { passive: false },
+);
+
+dom.canvas.addEventListener('focusin', (e) => {
+  const node = e.target.closest?.('[data-node]');
+  if (node && e.target.matches(':focus-visible')) showTooltip(`node|${node.getAttribute('data-node')}`, node.getBoundingClientRect());
+});
+
+dom.canvas.addEventListener('focusout', () => hideTooltip());
+
+function handleEscape() {
+  hideTooltip();
+  if (playTimer) stopPlay();
+  else if (state.selected) select(null);
+  else if (narrowQuery.matches && !dom.legend.hidden) setLegend(false);
+  else goUp();
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    handleEscape();
+    return;
+  }
+  if (e.metaKey || e.ctrlKey || e.altKey || /^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+  const node = e.target.closest?.('[data-node]');
+  if (node && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    const id = node.getAttribute('data-node');
+    if (e.key === 'Enter' && hasChildren(index, id)) {
+      focusFirstNode = true;
+      drill(id);
+    } else select(id);
+    return;
+  }
+  if (!dom.canvas.contains(e.target)) return;
+  const pans = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] };
+  if (e.key === '+' || e.key === '=') zoomCenter(1.2);
+  else if (e.key === '-' || e.key === '_') zoomCenter(1 / 1.2);
+  else if (e.key === '0') fit(true);
+  else if (pans[e.key] && e.target === dom.canvas) panBy(...pans[e.key]);
+  else return;
+  e.preventDefault();
+});
+
+function setLegend(open) {
+  dom.legend.hidden = !open;
+  dom.legendToggle.setAttribute('aria-expanded', String(open));
+}
+
+function applyTheme() {
+  if (theme === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  const label = { auto: 'Auto', light: 'Light', dark: 'Dark' }[theme];
+  dom.themeToggle.textContent = label;
+  dom.themeToggle.setAttribute('aria-label', `Colour theme: ${label.toLowerCase()}. Change theme`);
+}
+
+function storedTheme() {
+  try {
+    const saved = localStorage.getItem('c4-viewer-theme');
+    return saved === 'light' || saved === 'dark' ? saved : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+function storeTheme(value) {
+  try {
+    localStorage.setItem('c4-viewer-theme', value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+theme = storedTheme();
+
+dom.themeToggle.addEventListener('click', () => {
+  theme = { auto: 'light', light: 'dark', dark: 'auto' }[theme];
+  storeTheme(theme);
+  applyTheme();
+});
+
+dom.legendToggle.addEventListener('click', () => setLegend(dom.legend.hidden));
+dom.labelsToggle.addEventListener('click', () => navigate({ labels: !state.labels }, false));
+dom.zoomIn.addEventListener('click', () => zoomCenter(1.25));
+dom.zoomOut.addEventListener('click', () => zoomCenter(1 / 1.25));
+dom.zoomFit.addEventListener('click', () => fit(true));
+dom.panelClose.addEventListener('click', () => {
+  pendingFocus = state.selected;
+  select(null);
+});
+dom.stepPrev.addEventListener('click', () => {
+  stopPlay();
+  goToSegment(segmentIndex(currentSegments()) - 1);
+});
+dom.stepNext.addEventListener('click', () => {
+  stopPlay();
+  goToSegment(segmentIndex(currentSegments()) + 1);
+});
+dom.stepPlay.addEventListener('click', () => (playTimer ? stopPlay() : startPlay()));
+dom.flowSelect.addEventListener('change', () => {
+  stopPlay();
+  const flow = dom.flowSelect.value || null;
+  navigate({ flow, step: 0, mode: flow ? state.mode : 'diagram' }, false);
+});
+dom.modeDiagram.addEventListener('click', () => navigate({ mode: 'diagram' }, false));
+dom.modeSequence.addEventListener('click', () => {
+  if (state.flow) navigate({ mode: 'sequence' }, false);
+  else if (flows.length) navigate({ mode: 'sequence', flow: flows[0].id, step: 0 }, false);
+});
+
+window.addEventListener('hashchange', () => {
+  cancelTap();
+  Object.assign(state, readHash());
+  update();
+});
+
+window.addEventListener('resize', () => {
+  hideTooltip();
+  if (userMoved) return;
+  if (rendered.kind === 'diagram') {
+    rendered.key = null;
+    update();
+  } else {
+    fit();
+  }
+});
+
+for (const flow of flows) dom.flowSelect.append(h('option', { value: flow.id, text: flow.name }));
+if (!flows.length) {
+  dom.flowSelect.closest('label').hidden = true;
+  dom.modeSequence.disabled = true;
+}
+if (model.source) dom.modelSource.textContent = `${model.source.repository} @ ${model.source.commit}`;
+applyTheme();
+setLegend(false);
+updatePlayButton();
+Object.assign(state, readHash());
+update();
+})();
+</script>
+</body>
+</html>
