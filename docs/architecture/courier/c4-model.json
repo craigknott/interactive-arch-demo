@@ -1,0 +1,739 @@
+{
+  "title": "Acme Courier platform",
+  "scope": "Illustrative model of a fictional same-day delivery platform, from a merchant booking a parcel to a recipient watching the courier arrive. It is not derived from a real codebase.",
+  "elements": [
+    {
+      "id": "recipient",
+      "kind": "person",
+      "name": "Recipient",
+      "description": "Receives parcels and follows the courier live",
+      "summary": "The person a parcel is addressed to. They never sign up: a text message links them to a live tracking page.",
+      "facts": {
+        "Account": "None; tracking code only",
+        "Peak": "~40k tracking views per hour"
+      }
+    },
+    {
+      "id": "courier",
+      "kind": "person",
+      "name": "Courier",
+      "description": "Collects and delivers parcels on a planned route",
+      "summary": "Drivers and cyclists who work from the courier app for the whole shift, often with a weak mobile signal.",
+      "facts": {
+        "Fleet": "~1,800 active per day",
+        "Devices": "Android and iOS phones"
+      }
+    },
+    {
+      "id": "dispatcher",
+      "kind": "person",
+      "name": "Dispatcher",
+      "description": "Watches the fleet and fixes routes by hand",
+      "summary": "Operations staff in each depot. They accept the planner's routes, move stops between couriers, and handle failed deliveries.",
+      "facts": {
+        "Access": "SSO, ops role",
+        "Depots": "12"
+      }
+    },
+    {
+      "id": "platform",
+      "kind": "system",
+      "name": "Acme Courier platform",
+      "description": "Same-day parcel delivery for online merchants",
+      "summary": "Merchants book deliveries over an API. A planner batches them into courier routes, the courier app runs each route, and recipients follow the courier live.",
+      "facts": {
+        "Owner": "Delivery engineering",
+        "Hosting": "Kubernetes, two regions",
+        "Volume": "~90k parcels per day"
+      },
+      "details": [
+        {
+          "title": "Architecture choices",
+          "items": [
+            "One Delivery API is the system of record; other services never write its tables",
+            "State changes leave through a transactional outbox, so no event is lost or sent twice for one commit",
+            "Slow work (route planning, texts, webhooks) runs behind Kafka"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merchants",
+      "kind": "system",
+      "name": "Merchant stores",
+      "external": true,
+      "description": "Online shops that book deliveries",
+      "summary": "E-commerce platforms and in-house shops. They create shipments through the public API and receive signed status webhooks.",
+      "facts": {
+        "Auth": "API key per merchant",
+        "Webhooks": "HMAC-SHA256 signed",
+        "Integrations": "~600 merchants"
+      }
+    },
+    {
+      "id": "maps",
+      "kind": "system",
+      "name": "Maps and routing API",
+      "external": true,
+      "confidence": "inferred",
+      "description": "Travel-time matrices for route planning",
+      "summary": "A hosted routing provider. The planner sends depot and stop coordinates and gets travel times back.",
+      "details": [
+        {
+          "title": "Why inferred",
+          "items": [
+            "The planner reads the endpoint from MAPS_MATRIX_URL; neither the code nor the deploy config names the vendor",
+            "The rate limits come from the ops runbook, not from code"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sms",
+      "kind": "system",
+      "name": "SMS gateway",
+      "external": true,
+      "description": "Sends text messages to recipients",
+      "summary": "A messaging provider that delivers transactional texts. The platform does not read delivery receipts today.",
+      "facts": {
+        "Volume": "~2 texts per parcel"
+      }
+    },
+    {
+      "id": "platform.app",
+      "kind": "container",
+      "parent": "platform",
+      "name": "Courier app",
+      "technology": "React Native, TypeScript",
+      "shape": "mobile",
+      "description": "Today's route, scanning and proof of delivery",
+      "summary": "Shows the courier's ordered stops, scans parcel barcodes, captures photo and signature proof of delivery, and uploads GPS fixes. It queues everything on the device and syncs when the signal returns.",
+      "facts": {
+        "Platforms": "iOS 16+, Android 10+",
+        "GPS upload": "A batch every 10 s on shift",
+        "Offline queue": "SQLite on the device"
+      },
+      "details": [
+        {
+          "title": "Screens",
+          "items": [
+            "Shift start and vehicle check",
+            "Route list and map",
+            "Stop detail and barcode scan",
+            "Proof of delivery: photo, signature or safe place",
+            "Failed-delivery reasons"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "platform.web",
+      "kind": "container",
+      "parent": "platform",
+      "name": "Web app",
+      "technology": "Next.js 15, React",
+      "shape": "webapp",
+      "description": "Public tracking page and the dispatch console",
+      "summary": "Serves /t/{code}, the public live tracking page, and /ops, the dispatch console behind SSO. All its data comes from the Delivery API.",
+      "facts": {
+        "Runtime": "Node.js 22",
+        "Replicas": "3",
+        "Tracking page": "Static shell plus a live SSE feed"
+      },
+      "details": [
+        {
+          "title": "Routes",
+          "items": [
+            "/t/[code]: live tracking",
+            "/ops/routes: map of today's routes",
+            "/ops/routes/[id]: reorder and reassign stops",
+            "/ops/exceptions: failed deliveries"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "platform.api",
+      "kind": "container",
+      "parent": "platform",
+      "name": "Delivery API",
+      "technology": "Kotlin, Spring Boot 3",
+      "description": "Shipments, routes, scans and live positions",
+      "summary": "The system of record. It owns the shipment lifecycle, stores route plans, records scans and positions, and streams live positions. Every state change writes an outbox row in the same transaction.",
+      "facts": {
+        "Replicas": "6",
+        "Port": "8080",
+        "p95 latency": "90 ms, excluding SSE"
+      },
+      "details": [
+        {
+          "title": "Endpoints",
+          "items": [
+            "POST /v1/shipments",
+            "GET /v1/shipments/{id}",
+            "GET /courier/route",
+            "POST /courier/scans",
+            "POST /courier/locations",
+            "PUT /internal/routes/{depot}/{date}",
+            "GET /track/{code}",
+            "GET /track/{code}/live (SSE)"
+          ]
+        },
+        {
+          "title": "Risks",
+          "items": [
+            "Live SSE connections pin API pods; a surge in tracking views can starve courier traffic",
+            "Recipient phone numbers travel in events, so Kafka holds personal data for 7 days"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "platform.db",
+      "kind": "container",
+      "parent": "platform",
+      "name": "Delivery database",
+      "technology": "PostgreSQL 16, PostGIS",
+      "shape": "database",
+      "description": "Shipments, routes, scans, positions and the outbox",
+      "summary": "One primary with two read replicas. PostGIS stores depot areas and stop coordinates. A partition job drops GPS fixes after 30 days.",
+      "facts": {
+        "Size": "~1.2 TB",
+        "Backups": "Point-in-time recovery, 14 days"
+      },
+      "details": [
+        {
+          "title": "Main tables",
+          "items": [
+            "shipments",
+            "stops",
+            "routes",
+            "scans",
+            "courier_positions, partitioned by day",
+            "outbox"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "platform.bus",
+      "kind": "container",
+      "parent": "platform",
+      "name": "Event bus",
+      "technology": "Apache Kafka",
+      "shape": "queue",
+      "description": "Shipment, route and arrival events",
+      "summary": "Decouples the API from slow work. Topics are keyed by shipment id, so the events for one shipment stay in order.",
+      "facts": {
+        "Topics": "shipment-events, route-events",
+        "Retention": "7 days",
+        "Partitions": "24 per topic"
+      }
+    },
+    {
+      "id": "platform.dispatch",
+      "kind": "container",
+      "parent": "platform",
+      "name": "Dispatch engine",
+      "technology": "Python 3.12, OR-Tools",
+      "description": "Batches new shipments into courier routes",
+      "summary": "A worker that collects new shipments for each depot every five minutes and solves a vehicle-routing problem with time windows. It sends each plan to the Delivery API.",
+      "facts": {
+        "Instances": "1 per depot shard",
+        "Planning window": "5 min",
+        "Solver budget": "20 s per depot"
+      }
+    },
+    {
+      "id": "platform.notify",
+      "kind": "container",
+      "parent": "platform",
+      "name": "Notification worker",
+      "technology": "Node.js 22",
+      "description": "Texts recipients and calls merchant webhooks",
+      "summary": "Consumes status events and turns them into recipient texts and signed merchant webhooks. It retries failed webhooks with backoff for 24 hours.",
+      "facts": {
+        "Concurrency": "50 sends in flight",
+        "Webhook retries": "Exponential backoff for 24 h"
+      }
+    },
+    {
+      "id": "platform.api.http",
+      "kind": "component",
+      "parent": "platform.api",
+      "name": "HTTP layer",
+      "technology": "Spring MVC, SSE",
+      "description": "Merchant, courier, ops and tracking endpoints",
+      "summary": "Controllers for each client. They authenticate with API keys, courier JWTs or SSO sessions, validate input, and call the services. The tracking controller holds SSE connections open.",
+      "facts": {
+        "Auth": "API keys, courier JWTs, SSO sessions"
+      }
+    },
+    {
+      "id": "platform.api.shipments",
+      "kind": "component",
+      "parent": "platform.api",
+      "name": "Shipment service",
+      "technology": "Kotlin",
+      "description": "Shipment lifecycle and status rules",
+      "summary": "A state machine for each shipment. Each transition writes the shipment and an outbox event in one database transaction. A shipment counts as ASSIGNED once a committed route includes its stop.",
+      "details": [
+        {
+          "title": "Statuses",
+          "items": [
+            "CREATED",
+            "ASSIGNED",
+            "OUT_FOR_DELIVERY",
+            "ARRIVING",
+            "DELIVERED",
+            "FAILED"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "platform.api.routes",
+      "kind": "component",
+      "parent": "platform.api",
+      "name": "Route service",
+      "technology": "Kotlin",
+      "description": "Stores route plans and stop order",
+      "summary": "Replaces a depot's plan when the dispatch engine commits one, and applies dispatcher edits. It writes the routes, the stop order and the RouteAssigned outbox events in one transaction."
+    },
+    {
+      "id": "platform.api.locations",
+      "kind": "component",
+      "parent": "platform.api",
+      "name": "Location tracker",
+      "technology": "Kotlin, coroutines",
+      "description": "Latest positions, ETAs and arrival detection",
+      "summary": "Stores GPS fixes, keeps each courier's latest position in memory, and computes ETAs to the next stops. It marks a stop ARRIVING when the courier enters a 500 m geofence, and pushes positions to live subscribers.",
+      "facts": {
+        "Geofence": "500 m",
+        "Push interval": "10 s"
+      }
+    },
+    {
+      "id": "platform.api.outbox",
+      "kind": "component",
+      "parent": "platform.api",
+      "name": "Outbox relay",
+      "technology": "Scheduled job, Kafka producer",
+      "description": "Publishes committed events to Kafka",
+      "summary": "Polls unsent outbox rows every 500 ms, publishes them in order, and marks them sent. This gives at-least-once delivery without writing to two systems in one request.",
+      "facts": {
+        "Poll interval": "500 ms",
+        "Delivery": "At least once"
+      }
+    },
+    {
+      "id": "platform.dispatch.consumer",
+      "kind": "component",
+      "parent": "platform.dispatch",
+      "name": "Shipment consumer",
+      "technology": "Kafka consumer group",
+      "description": "Collects new shipments per depot",
+      "summary": "Reads shipment events, groups open shipments by depot, and closes a planning window every five minutes."
+    },
+    {
+      "id": "platform.dispatch.planner",
+      "kind": "component",
+      "parent": "platform.dispatch",
+      "name": "Route planner",
+      "technology": "OR-Tools VRP solver",
+      "description": "Solves routes with time windows and capacity",
+      "summary": "Builds a vehicle-routing problem from open shipments, couriers on shift, and van or bike capacity, then solves it within a 20-second budget."
+    },
+    {
+      "id": "platform.dispatch.matrix",
+      "kind": "component",
+      "parent": "platform.dispatch",
+      "name": "Matrix client",
+      "technology": "httpx",
+      "description": "Fetches travel times and caches them",
+      "summary": "Requests travel-time matrices from the maps provider and caches results by map grid cell for an hour."
+    },
+    {
+      "id": "platform.dispatch.committer",
+      "kind": "component",
+      "parent": "platform.dispatch",
+      "name": "Plan committer",
+      "technology": "httpx",
+      "description": "Sends finished plans to the Delivery API",
+      "summary": "Sends one plan per depot and date. The call is idempotent, so a retry after a timeout is safe."
+    }
+  ],
+  "relationships": [
+    {
+      "from": "recipient",
+      "to": "platform.web",
+      "label": "Follows a tracking link",
+      "technology": "HTTPS"
+    },
+    {
+      "from": "dispatcher",
+      "to": "platform.web",
+      "label": "Plans and monitors routes",
+      "technology": "HTTPS"
+    },
+    {
+      "from": "courier",
+      "to": "platform.app",
+      "label": "Runs deliveries",
+      "technology": "Touch, camera, GPS"
+    },
+    {
+      "from": "merchants",
+      "to": "platform.api.http",
+      "label": "Creates and queries shipments",
+      "technology": "REST/JSON over HTTPS"
+    },
+    {
+      "id": "web-rest",
+      "from": "platform.web",
+      "to": "platform.api.http",
+      "label": "Reads shipments and edits routes",
+      "technology": "REST/JSON"
+    },
+    {
+      "id": "web-live",
+      "from": "platform.web",
+      "to": "platform.api.http",
+      "label": "Subscribes to live positions",
+      "technology": "Server-sent events",
+      "details": "One long-lived connection per open tracking page."
+    },
+    {
+      "id": "app-rest",
+      "from": "platform.app",
+      "to": "platform.api.http",
+      "label": "Fetches the route and posts scans",
+      "technology": "REST/JSON"
+    },
+    {
+      "id": "app-gps",
+      "from": "platform.app",
+      "to": "platform.api.http",
+      "label": "Uploads GPS batches in the background",
+      "technology": "REST/JSON",
+      "async": true,
+      "details": "The app queues fixes on the device and uploads them without blocking the courier."
+    },
+    {
+      "from": "platform.dispatch.committer",
+      "to": "platform.api.http",
+      "label": "Commits route plans",
+      "technology": "REST/JSON, idempotent PUT"
+    },
+    {
+      "from": "platform.api.http",
+      "to": "platform.api.shipments",
+      "label": "Creates shipments and records scans",
+      "technology": "In-process"
+    },
+    {
+      "from": "platform.api.http",
+      "to": "platform.api.routes",
+      "label": "Reads and replaces routes",
+      "technology": "In-process"
+    },
+    {
+      "from": "platform.api.http",
+      "to": "platform.api.locations",
+      "label": "Records fixes and subscribes to positions",
+      "technology": "In-process"
+    },
+    {
+      "from": "platform.api.locations",
+      "to": "platform.api.shipments",
+      "label": "Marks a stop as arriving",
+      "technology": "In-process"
+    },
+    {
+      "from": "platform.api.shipments",
+      "to": "platform.db",
+      "label": "Writes shipments, scans and outbox rows",
+      "technology": "SQL"
+    },
+    {
+      "from": "platform.api.routes",
+      "to": "platform.db",
+      "label": "Writes routes, stop order and outbox rows",
+      "technology": "SQL"
+    },
+    {
+      "from": "platform.api.locations",
+      "to": "platform.db",
+      "label": "Appends GPS fixes",
+      "technology": "SQL"
+    },
+    {
+      "from": "platform.api.outbox",
+      "to": "platform.db",
+      "label": "Reads unsent outbox rows",
+      "technology": "SQL"
+    },
+    {
+      "from": "platform.api.outbox",
+      "to": "platform.bus",
+      "label": "Publishes shipment and route events",
+      "technology": "Kafka",
+      "async": true
+    },
+    {
+      "from": "platform.bus",
+      "to": "platform.dispatch.consumer",
+      "label": "Delivers new shipments",
+      "technology": "Kafka consumer group",
+      "async": true
+    },
+    {
+      "from": "platform.bus",
+      "to": "platform.notify",
+      "label": "Delivers status events",
+      "technology": "Kafka consumer group",
+      "async": true
+    },
+    {
+      "from": "platform.dispatch.consumer",
+      "to": "platform.dispatch.planner",
+      "label": "Hands over a planning window",
+      "technology": "In-process"
+    },
+    {
+      "from": "platform.dispatch.planner",
+      "to": "platform.dispatch.matrix",
+      "label": "Asks for travel times",
+      "technology": "In-process"
+    },
+    {
+      "from": "platform.dispatch.matrix",
+      "to": "maps",
+      "label": "Requests travel-time matrices",
+      "technology": "HTTPS/JSON"
+    },
+    {
+      "from": "platform.dispatch.planner",
+      "to": "platform.dispatch.committer",
+      "label": "Passes finished plans",
+      "technology": "In-process"
+    },
+    {
+      "from": "platform.notify",
+      "to": "sms",
+      "label": "Sends delivery texts",
+      "technology": "HTTPS/JSON"
+    },
+    {
+      "from": "platform.notify",
+      "to": "merchants",
+      "label": "Posts status webhooks",
+      "technology": "HTTPS, HMAC-signed JSON"
+    }
+  ],
+  "flows": [
+    {
+      "id": "create-shipment",
+      "name": "Merchant books a delivery",
+      "description": "A synchronous write, then texts and webhooks sent through the outbox and Kafka.",
+      "steps": [
+        {
+          "from": "merchants",
+          "to": "platform.api.http",
+          "label": "POST /v1/shipments",
+          "data": "pickup, drop-off, time window, recipient phone"
+        },
+        {
+          "from": "platform.api.http",
+          "to": "platform.api.shipments",
+          "label": "create(request)"
+        },
+        {
+          "from": "platform.api.shipments",
+          "to": "platform.db",
+          "label": "INSERT shipment and outbox ShipmentCreated",
+          "data": "one transaction"
+        },
+        {
+          "from": "platform.api.http",
+          "to": "merchants",
+          "label": "201 Created",
+          "data": "shipment id, tracking code",
+          "reply": true
+        },
+        {
+          "from": "platform.api.outbox",
+          "to": "platform.db",
+          "label": "Poll unsent outbox rows"
+        },
+        {
+          "from": "platform.api.outbox",
+          "to": "platform.bus",
+          "label": "Publish ShipmentCreated",
+          "data": "key: shipment id"
+        },
+        {
+          "from": "platform.bus",
+          "to": "platform.notify",
+          "label": "Deliver ShipmentCreated"
+        },
+        {
+          "from": "platform.notify",
+          "to": "sms",
+          "label": "Text the tracking link",
+          "data": "phone, /t/{code}"
+        },
+        {
+          "from": "platform.notify",
+          "to": "merchants",
+          "label": "POST webhook shipment.created",
+          "data": "signed JSON"
+        }
+      ]
+    },
+    {
+      "id": "plan-routes",
+      "name": "Plan routes in the background",
+      "description": "Every five minutes the dispatch engine turns new shipments into courier routes.",
+      "steps": [
+        {
+          "from": "platform.bus",
+          "to": "platform.dispatch.consumer",
+          "label": "Deliver ShipmentCreated events",
+          "data": "grouped by depot"
+        },
+        {
+          "from": "platform.dispatch.consumer",
+          "to": "platform.dispatch.planner",
+          "label": "Close the 5-minute planning window",
+          "data": "open shipments, couriers on shift"
+        },
+        {
+          "from": "platform.dispatch.planner",
+          "to": "platform.dispatch.matrix",
+          "label": "Ask for travel times",
+          "data": "N stops plus the depot"
+        },
+        {
+          "from": "platform.dispatch.matrix",
+          "to": "maps",
+          "label": "POST /matrix",
+          "data": "coordinates"
+        },
+        {
+          "from": "maps",
+          "to": "platform.dispatch.matrix",
+          "label": "Return durations and distances",
+          "reply": true
+        },
+        {
+          "from": "platform.dispatch.planner",
+          "to": "platform.dispatch.committer",
+          "label": "Pass a route plan per courier"
+        },
+        {
+          "from": "platform.dispatch.committer",
+          "to": "platform.api.http",
+          "label": "PUT /internal/routes/{depot}/{date}",
+          "data": "ordered stops per courier"
+        },
+        {
+          "from": "platform.api.http",
+          "to": "platform.api.routes",
+          "label": "replacePlan(plan)"
+        },
+        {
+          "from": "platform.api.routes",
+          "to": "platform.db",
+          "label": "Upsert routes and stop order, plus outbox RouteAssigned",
+          "data": "one transaction"
+        },
+        {
+          "from": "platform.api.outbox",
+          "to": "platform.bus",
+          "label": "Publish RouteAssigned"
+        }
+      ]
+    },
+    {
+      "id": "live-tracking",
+      "name": "Courier arrives; recipient watches live",
+      "description": "Background GPS uploads trigger an arrival text, and the tracking page streams the courier's position.",
+      "steps": [
+        {
+          "from": "courier",
+          "to": "platform.app",
+          "label": "Drive towards the next stop"
+        },
+        {
+          "from": "platform.app",
+          "to": "platform.api.http",
+          "label": "POST /courier/locations",
+          "data": "GPS fixes from the last 10 s",
+          "relationship": "app-gps"
+        },
+        {
+          "from": "platform.api.http",
+          "to": "platform.api.locations",
+          "label": "record(fixes)"
+        },
+        {
+          "from": "platform.api.locations",
+          "to": "platform.db",
+          "label": "Append fixes"
+        },
+        {
+          "from": "platform.api.locations",
+          "to": "platform.api.shipments",
+          "label": "markArriving(stop)",
+          "data": "courier inside the 500 m geofence"
+        },
+        {
+          "from": "platform.api.shipments",
+          "to": "platform.db",
+          "label": "UPDATE status ARRIVING and outbox ShipmentArriving"
+        },
+        {
+          "from": "platform.api.outbox",
+          "to": "platform.bus",
+          "label": "Publish ShipmentArriving"
+        },
+        {
+          "from": "platform.bus",
+          "to": "platform.notify",
+          "label": "Deliver ShipmentArriving"
+        },
+        {
+          "from": "platform.notify",
+          "to": "sms",
+          "label": "Text: your courier is about 5 minutes away"
+        },
+        {
+          "from": "recipient",
+          "to": "platform.web",
+          "label": "Open /t/{code} from the text"
+        },
+        {
+          "from": "platform.web",
+          "to": "platform.api.http",
+          "label": "GET /track/{code}/live",
+          "data": "SSE subscription",
+          "relationship": "web-live"
+        },
+        {
+          "from": "platform.api.http",
+          "to": "platform.api.locations",
+          "label": "subscribe(courier)"
+        },
+        {
+          "from": "platform.api.http",
+          "to": "platform.web",
+          "label": "Stream position and ETA",
+          "data": "an event every 10 s",
+          "reply": true,
+          "relationship": "web-live"
+        }
+      ]
+    }
+  ]
+}

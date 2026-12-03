@@ -1,0 +1,850 @@
+{
+  "title": "Acme Support Copilot",
+  "scope": "Illustrative model of a fictional AI support assistant and the knowledge pipeline behind it: answering with cited sources, indexing help content, and handing off to people. It is not derived from a real codebase.",
+  "elements": [
+    {
+      "id": "customer",
+      "kind": "person",
+      "name": "Customer",
+      "description": "Asks product questions in the chat widget",
+      "summary": "A user of Acme's product, signed in or not. Most questions are about billing, API keys and integrations.",
+      "facts": {
+        "Conversations": "~25k per week",
+        "Languages": "English, German, Japanese"
+      }
+    },
+    {
+      "id": "support-agent",
+      "kind": "person",
+      "name": "Support agent",
+      "description": "Handles conversations the copilot hands off",
+      "summary": "A member of the support team. They work tickets in the helpdesk and use the assist sidebar for a summary, a draft reply and its sources.",
+      "facts": {
+        "Team size": "~40",
+        "Hours": "Follow-the-sun, three regions"
+      }
+    },
+    {
+      "id": "knowledge-manager",
+      "kind": "person",
+      "name": "Knowledge manager",
+      "description": "Owns the sources the copilot may cite",
+      "summary": "Decides which help center sections and languages are indexed, and watches index freshness and failed syncs.",
+      "facts": {
+        "Access": "SSO, knowledge-admin role"
+      }
+    },
+    {
+      "id": "copilot",
+      "kind": "system",
+      "name": "Support Copilot",
+      "description": "Answers customer questions with cited sources",
+      "summary": "A retrieval-augmented assistant. It searches the knowledge index, asks Claude for an answer that cites the passages, and hands the conversation to a person when it should not answer.",
+      "facts": {
+        "Owner": "Support platform team",
+        "Hosting": "Kubernetes, one region",
+        "Self-serve rate": "~62% of conversations"
+      },
+      "details": [
+        {
+          "title": "Answer policy",
+          "items": [
+            "Answer only from retrieved passages, and cite each claim",
+            "Hand off billing disputes, account deletion and legal questions",
+            "Never show a customer's personal data back to them unredacted"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "knowledge",
+      "kind": "system",
+      "name": "Knowledge Pipeline",
+      "description": "Keeps a searchable index of help content",
+      "summary": "Syncs help articles from the CMS, chunks and embeds them, and serves hybrid search to the copilot. Owned by a separate team, with its own deploys.",
+      "facts": {
+        "Owner": "Search team",
+        "Documents": "~18k articles in three languages",
+        "Freshness target": "Under 10 minutes"
+      }
+    },
+    {
+      "id": "claude",
+      "kind": "system",
+      "name": "Claude API",
+      "external": true,
+      "description": "Large language model for answers, drafts and grading",
+      "summary": "Anthropic's Messages API, used with streaming for live answers and the Message Batches API for nightly grading.",
+      "facts": {
+        "Answer model": "claude-sonnet-5-5",
+        "Grading model": "claude-opus-5-5",
+        "Prompt caching": "System prompt and policy"
+      }
+    },
+    {
+      "id": "helpdesk",
+      "kind": "system",
+      "name": "Helpdesk",
+      "external": true,
+      "description": "Ticketing tool used by the support team",
+      "summary": "A hosted helpdesk. It receives handed-off conversations as tickets and hosts the assist sidebar as an app.",
+      "facts": {
+        "Integration": "REST API and sidebar apps SDK"
+      }
+    },
+    {
+      "id": "cms",
+      "kind": "system",
+      "name": "Help center CMS",
+      "external": true,
+      "description": "Published help articles",
+      "summary": "The content system behind the public help center. It sends a webhook when an article is published or removed.",
+      "facts": {
+        "Articles": "~18k across three languages"
+      }
+    },
+    {
+      "id": "copilot.widget",
+      "kind": "container",
+      "parent": "copilot",
+      "name": "Chat widget",
+      "technology": "Preact, TypeScript",
+      "shape": "webapp",
+      "description": "Embeddable chat on the website and in the product",
+      "summary": "A 38 KB script that opens a chat panel, streams answers as they arrive, renders citations as links, and collects thumbs-up or thumbs-down feedback.",
+      "facts": {
+        "Bundle": "38 KB gzipped",
+        "Transport": "HTTPS and server-sent events"
+      }
+    },
+    {
+      "id": "copilot.sidebar",
+      "kind": "container",
+      "parent": "copilot",
+      "name": "Agent assist app",
+      "technology": "React, helpdesk apps SDK",
+      "shape": "webapp",
+      "description": "Helpdesk sidebar with a summary, draft and sources",
+      "summary": "Runs inside the helpdesk's ticket view. It shows the AI conversation, a summary, a draft reply the agent can edit, and the passages the draft used.",
+      "facts": {
+        "Auth": "Signed app token from the helpdesk"
+      }
+    },
+    {
+      "id": "copilot.api",
+      "kind": "container",
+      "parent": "copilot",
+      "name": "Conversation API",
+      "technology": "Python 3.12, FastAPI",
+      "description": "Runs the retrieve, check, generate and cite loop",
+      "summary": "Receives each message, checks it, retrieves passages, builds the prompt, streams Claude's answer back to the widget, and stores the turn. It also creates handoff tickets and serves drafts to the sidebar.",
+      "facts": {
+        "Replicas": "4",
+        "Port": "8000",
+        "Time to first token": "p50 0.9 s, p95 2.1 s"
+      },
+      "details": [
+        {
+          "title": "Endpoints",
+          "items": [
+            "POST /v1/conversations",
+            "POST /v1/conversations/{id}/messages (SSE response)",
+            "POST /v1/conversations/{id}/feedback",
+            "GET /v1/drafts/{ticket}"
+          ]
+        },
+        {
+          "title": "Risks",
+          "items": [
+            "If the Search API is down, answers fall back to a handoff, so ticket volume rises sharply",
+            "Prompt changes ship with code; there is no separate prompt review"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "copilot.db",
+      "kind": "container",
+      "parent": "copilot",
+      "name": "Conversation store",
+      "technology": "PostgreSQL 16",
+      "shape": "database",
+      "description": "Conversations, messages, citations, drafts and scores",
+      "summary": "Stores every turn with the passages it cited, the drafts for handed-off conversations, customer feedback and nightly grading scores.",
+      "facts": {
+        "Retention": "Messages 180 days; scores 2 years"
+      },
+      "details": [
+        {
+          "title": "Main tables",
+          "items": [
+            "conversations",
+            "messages",
+            "citations",
+            "drafts",
+            "feedback",
+            "eval_scores"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "copilot.evals",
+      "kind": "container",
+      "parent": "copilot",
+      "name": "Eval runner",
+      "technology": "Python, nightly CronJob",
+      "confidence": "inferred",
+      "description": "Grades yesterday's answers for accuracy and tone",
+      "summary": "Samples yesterday's conversations, asks Claude to grade each answer against its cited passages, and stores the scores.",
+      "details": [
+        {
+          "title": "Why inferred",
+          "items": [
+            "The deploy config has a nightly CronJob named copilot-evals, but its image is built from another repository",
+            "Its reads and writes here come from the eval_scores table and the job's environment variables, not from its code"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "copilot.api.chat",
+      "kind": "component",
+      "parent": "copilot.api",
+      "name": "Chat endpoints",
+      "technology": "FastAPI routes, SSE",
+      "description": "Message, stream and draft endpoints",
+      "summary": "Validates requests, opens the server-sent event stream for each answer, and passes work to the orchestrator."
+    },
+    {
+      "id": "copilot.api.orchestrator",
+      "kind": "component",
+      "parent": "copilot.api",
+      "name": "Answer orchestrator",
+      "technology": "Python, asyncio",
+      "description": "Runs the steps for each turn",
+      "summary": "Loads history, runs the guardrails, retrieves passages, builds the prompt, calls the model, and saves the turn. It decides whether to answer or hand off.",
+      "facts": {
+        "Turn timeout": "30 s"
+      }
+    },
+    {
+      "id": "copilot.api.guard",
+      "kind": "component",
+      "parent": "copilot.api",
+      "name": "Guardrails",
+      "technology": "Presidio, ONNX classifier",
+      "description": "Redacts personal data and spots handoff topics",
+      "summary": "Masks emails, card numbers and keys before anything leaves the service, and classifies the intent. Billing disputes, account deletion and legal questions go to a person.",
+      "facts": {
+        "Runs": "In-process, no network calls"
+      }
+    },
+    {
+      "id": "copilot.api.retriever",
+      "kind": "component",
+      "parent": "copilot.api",
+      "name": "Retriever",
+      "technology": "httpx",
+      "description": "Calls the Search API and removes duplicate passages",
+      "summary": "Rewrites the question with recent context, calls the Search API, and keeps the eight best passages from distinct articles."
+    },
+    {
+      "id": "copilot.api.prompts",
+      "kind": "component",
+      "parent": "copilot.api",
+      "name": "Prompt builder",
+      "technology": "Jinja2 templates",
+      "description": "System prompt, history and numbered passages",
+      "summary": "Puts the stable policy first so it can be cached, then the passages with [n] ids, then recent history and the question."
+    },
+    {
+      "id": "copilot.api.llm",
+      "kind": "component",
+      "parent": "copilot.api",
+      "name": "LLM client",
+      "technology": "Anthropic Python SDK",
+      "description": "Streams answers and drafts from Claude",
+      "summary": "Calls the Messages API with streaming and prompt caching. It retries rate-limit errors with backoff and cuts off answers that run past the token budget.",
+      "facts": {
+        "Max output": "800 tokens",
+        "Retries": "3, with jitter"
+      }
+    },
+    {
+      "id": "copilot.api.handoff",
+      "kind": "component",
+      "parent": "copilot.api",
+      "name": "Handoff",
+      "technology": "httpx",
+      "description": "Opens helpdesk tickets for handed-off conversations",
+      "summary": "Creates a ticket with the redacted transcript, a summary and a link back to the conversation. The draft reply stays in the conversation store for the assist sidebar."
+    },
+    {
+      "id": "copilot.api.store",
+      "kind": "component",
+      "parent": "copilot.api",
+      "name": "Conversation repository",
+      "technology": "SQLAlchemy 2, asyncpg",
+      "description": "Reads and writes conversations and drafts",
+      "summary": "The only code that touches the conversation store from the API."
+    },
+    {
+      "id": "knowledge.console",
+      "kind": "container",
+      "parent": "knowledge",
+      "name": "Sources console",
+      "technology": "Next.js 15",
+      "shape": "webapp",
+      "description": "Manages sources and shows index health",
+      "summary": "Lists connected sources, their last sync, document counts and failures. A knowledge manager can pause a source or start a full re-sync."
+    },
+    {
+      "id": "knowledge.sync",
+      "kind": "container",
+      "parent": "knowledge",
+      "name": "Source sync",
+      "technology": "Python, Celery",
+      "description": "Pulls changed help articles from the CMS",
+      "summary": "Handles CMS webhooks within seconds and reconciles against the full article list every night. It hashes each document and enqueues only changes.",
+      "facts": {
+        "Schedules": "Webhooks live; full reconcile nightly at 02:00 UTC"
+      }
+    },
+    {
+      "id": "knowledge.queue",
+      "kind": "container",
+      "parent": "knowledge",
+      "name": "Ingest queue",
+      "technology": "Amazon SQS",
+      "shape": "queue",
+      "description": "Documents waiting to be indexed",
+      "summary": "A standard queue with a dead-letter queue after five failed attempts.",
+      "facts": {
+        "Visibility timeout": "5 min",
+        "Dead-letter after": "5 attempts"
+      }
+    },
+    {
+      "id": "knowledge.indexer",
+      "kind": "container",
+      "parent": "knowledge",
+      "name": "Indexer",
+      "technology": "Python worker",
+      "description": "Cleans, chunks and embeds documents",
+      "summary": "Strips markup, splits each document into chunks of about 400 tokens along headings, embeds them, and replaces the document's old chunks in one transaction.",
+      "facts": {
+        "Chunk size": "~400 tokens",
+        "Workers": "Autoscaled 2 to 20 on queue depth"
+      }
+    },
+    {
+      "id": "knowledge.embedder",
+      "kind": "container",
+      "parent": "knowledge",
+      "name": "Model server",
+      "technology": "Text Embeddings Inference, GPU",
+      "description": "Embedding and reranking models",
+      "summary": "Serves an embedding model and a cross-encoder reranker on one GPU node pool, for both indexing and queries.",
+      "facts": {
+        "Hardware": "2 × L4 GPUs",
+        "Vector size": "1,024"
+      }
+    },
+    {
+      "id": "knowledge.index",
+      "kind": "container",
+      "parent": "knowledge",
+      "name": "Search index",
+      "technology": "PostgreSQL 16, pgvector",
+      "shape": "database",
+      "description": "Chunks, vectors and the keyword index",
+      "summary": "Stores each chunk with its vector, a full-text index, and the source URL, language and product tags used for filtering.",
+      "facts": {
+        "Chunks": "~250k",
+        "Vector index": "HNSW"
+      }
+    },
+    {
+      "id": "knowledge.search",
+      "kind": "container",
+      "parent": "knowledge",
+      "name": "Search API",
+      "technology": "Go",
+      "description": "Hybrid vector and keyword search with reranking",
+      "summary": "Embeds the query, runs vector and keyword search together, merges the results, reranks the top 40, and returns the best passages with their sources.",
+      "facts": {
+        "p95 latency": "180 ms",
+        "Port": "8080"
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "from": "customer",
+      "to": "copilot.widget",
+      "label": "Asks questions",
+      "technology": "Browser"
+    },
+    {
+      "from": "support-agent",
+      "to": "helpdesk",
+      "label": "Works handed-off tickets",
+      "technology": "Browser"
+    },
+    {
+      "from": "support-agent",
+      "to": "copilot.sidebar",
+      "label": "Reviews the summary and draft",
+      "technology": "Browser"
+    },
+    {
+      "from": "knowledge-manager",
+      "to": "knowledge.console",
+      "label": "Manages sources",
+      "technology": "Browser"
+    },
+    {
+      "from": "helpdesk",
+      "to": "copilot.sidebar",
+      "label": "Hosts the assist app",
+      "technology": "Apps SDK iframe"
+    },
+    {
+      "from": "copilot.widget",
+      "to": "copilot.api.chat",
+      "label": "Sends messages and streams answers",
+      "technology": "HTTPS, server-sent events"
+    },
+    {
+      "from": "copilot.sidebar",
+      "to": "copilot.api.chat",
+      "label": "Fetches drafts",
+      "technology": "REST/JSON"
+    },
+    {
+      "from": "copilot.api.chat",
+      "to": "copilot.api.orchestrator",
+      "label": "Hands over each turn",
+      "technology": "In-process"
+    },
+    {
+      "from": "copilot.api.orchestrator",
+      "to": "copilot.api.store",
+      "label": "Loads history and saves turns",
+      "technology": "In-process"
+    },
+    {
+      "from": "copilot.api.orchestrator",
+      "to": "copilot.api.guard",
+      "label": "Checks and redacts the message",
+      "technology": "In-process"
+    },
+    {
+      "from": "copilot.api.orchestrator",
+      "to": "copilot.api.retriever",
+      "label": "Asks for passages",
+      "technology": "In-process"
+    },
+    {
+      "from": "copilot.api.orchestrator",
+      "to": "copilot.api.prompts",
+      "label": "Builds the prompt",
+      "technology": "In-process"
+    },
+    {
+      "from": "copilot.api.orchestrator",
+      "to": "copilot.api.llm",
+      "label": "Generates answers and drafts",
+      "technology": "In-process"
+    },
+    {
+      "from": "copilot.api.orchestrator",
+      "to": "copilot.api.handoff",
+      "label": "Hands off to a person",
+      "technology": "In-process"
+    },
+    {
+      "from": "copilot.api.store",
+      "to": "copilot.db",
+      "label": "Reads and writes conversations",
+      "technology": "SQL"
+    },
+    {
+      "from": "copilot.api.retriever",
+      "to": "knowledge.search",
+      "label": "Searches for passages",
+      "technology": "HTTPS/JSON"
+    },
+    {
+      "from": "copilot.api.llm",
+      "to": "claude",
+      "label": "Streams answers and drafts",
+      "technology": "Messages API, streaming"
+    },
+    {
+      "from": "copilot.api.handoff",
+      "to": "helpdesk",
+      "label": "Creates handoff tickets",
+      "technology": "REST/JSON"
+    },
+    {
+      "from": "copilot.evals",
+      "to": "copilot.db",
+      "label": "Reads transcripts and writes scores",
+      "technology": "SQL"
+    },
+    {
+      "from": "copilot.evals",
+      "to": "claude",
+      "label": "Grades answers in bulk",
+      "technology": "Message Batches API",
+      "async": true
+    },
+    {
+      "from": "knowledge.console",
+      "to": "knowledge.sync",
+      "label": "Starts a full re-sync",
+      "technology": "REST/JSON"
+    },
+    {
+      "from": "knowledge.console",
+      "to": "knowledge.search",
+      "label": "Reads index health",
+      "technology": "REST/JSON"
+    },
+    {
+      "from": "cms",
+      "to": "knowledge.sync",
+      "label": "Sends publish and unpublish webhooks",
+      "technology": "HTTPS webhook",
+      "async": true
+    },
+    {
+      "from": "knowledge.sync",
+      "to": "cms",
+      "label": "Fetches article bodies",
+      "technology": "REST/JSON"
+    },
+    {
+      "from": "knowledge.sync",
+      "to": "knowledge.queue",
+      "label": "Enqueues changed documents",
+      "technology": "SQS SendMessage",
+      "async": true
+    },
+    {
+      "from": "knowledge.queue",
+      "to": "knowledge.indexer",
+      "label": "Delivers documents",
+      "technology": "SQS long polling",
+      "async": true
+    },
+    {
+      "from": "knowledge.indexer",
+      "to": "knowledge.embedder",
+      "label": "Embeds chunks",
+      "technology": "HTTP/JSON"
+    },
+    {
+      "from": "knowledge.indexer",
+      "to": "knowledge.index",
+      "label": "Replaces a document's chunks",
+      "technology": "SQL"
+    },
+    {
+      "id": "search-embed",
+      "from": "knowledge.search",
+      "to": "knowledge.embedder",
+      "label": "Embeds the query",
+      "technology": "HTTP/JSON"
+    },
+    {
+      "id": "search-rerank",
+      "from": "knowledge.search",
+      "to": "knowledge.embedder",
+      "label": "Reranks candidates",
+      "technology": "HTTP/JSON"
+    },
+    {
+      "from": "knowledge.search",
+      "to": "knowledge.index",
+      "label": "Runs vector and keyword search",
+      "technology": "SQL"
+    }
+  ],
+  "flows": [
+    {
+      "id": "ask",
+      "name": "Customer asks a question",
+      "description": "The main request: guard, retrieve, generate with citations, and stream the answer back.",
+      "steps": [
+        {
+          "from": "customer",
+          "to": "copilot.widget",
+          "label": "Ask: how do I rotate an API key?"
+        },
+        {
+          "from": "copilot.widget",
+          "to": "copilot.api.chat",
+          "label": "POST /v1/conversations/{id}/messages",
+          "data": "message, page URL; the answer streams back"
+        },
+        {
+          "from": "copilot.api.chat",
+          "to": "copilot.api.orchestrator",
+          "label": "answer(conversation, message)"
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.store",
+          "label": "Load the last 10 turns"
+        },
+        {
+          "from": "copilot.api.store",
+          "to": "copilot.db",
+          "label": "SELECT messages"
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.guard",
+          "label": "Check and redact",
+          "data": "no personal data; intent: how-to"
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.retriever",
+          "label": "Find passages"
+        },
+        {
+          "from": "copilot.api.retriever",
+          "to": "knowledge.search",
+          "label": "POST /search",
+          "data": "rewritten query, product: api, k = 8"
+        },
+        {
+          "from": "knowledge.search",
+          "to": "knowledge.embedder",
+          "label": "Embed the query",
+          "relationship": "search-embed"
+        },
+        {
+          "from": "knowledge.search",
+          "to": "knowledge.index",
+          "label": "Vector and keyword search",
+          "data": "top 40 candidates"
+        },
+        {
+          "from": "knowledge.search",
+          "to": "knowledge.embedder",
+          "label": "Rerank the candidates",
+          "relationship": "search-rerank"
+        },
+        {
+          "from": "knowledge.search",
+          "to": "copilot.api.retriever",
+          "label": "Return 8 passages",
+          "data": "text, URL, article id",
+          "reply": true
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.prompts",
+          "label": "Build the prompt",
+          "data": "cached policy, passages with [n] ids, history"
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.llm",
+          "label": "Generate the answer"
+        },
+        {
+          "from": "copilot.api.llm",
+          "to": "claude",
+          "label": "messages.stream()",
+          "data": "model claude-sonnet-5-5"
+        },
+        {
+          "from": "claude",
+          "to": "copilot.api.llm",
+          "label": "Stream answer tokens",
+          "data": "text with [n] citations",
+          "reply": true
+        },
+        {
+          "from": "copilot.api.chat",
+          "to": "copilot.widget",
+          "label": "Stream tokens, then the citation links",
+          "data": "server-sent events",
+          "reply": true
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.store",
+          "label": "Save the turn and its citations"
+        },
+        {
+          "from": "copilot.api.store",
+          "to": "copilot.db",
+          "label": "INSERT message and citations"
+        }
+      ]
+    },
+    {
+      "id": "ingest",
+      "name": "Index an updated help article",
+      "description": "The asynchronous write path: a CMS webhook to searchable chunks in minutes.",
+      "steps": [
+        {
+          "from": "cms",
+          "to": "knowledge.sync",
+          "label": "Webhook article.published",
+          "data": "article id, locale"
+        },
+        {
+          "from": "knowledge.sync",
+          "to": "cms",
+          "label": "GET /articles/{id}",
+          "data": "HTML body, product tags"
+        },
+        {
+          "from": "cms",
+          "to": "knowledge.sync",
+          "label": "Return the article",
+          "reply": true
+        },
+        {
+          "from": "knowledge.sync",
+          "to": "knowledge.queue",
+          "label": "SendMessage IndexDocument",
+          "data": "doc id, source, cleaned text, checksum"
+        },
+        {
+          "from": "knowledge.queue",
+          "to": "knowledge.indexer",
+          "label": "Deliver IndexDocument"
+        },
+        {
+          "from": "knowledge.indexer",
+          "to": "knowledge.embedder",
+          "label": "Embed 14 chunks",
+          "data": "~400 tokens each"
+        },
+        {
+          "from": "knowledge.indexer",
+          "to": "knowledge.index",
+          "label": "Delete old chunks, insert new ones",
+          "data": "one transaction"
+        }
+      ]
+    },
+    {
+      "id": "handoff",
+      "name": "Hand off to a person",
+      "description": "The guardrails route a billing dispute to the helpdesk with a draft, and the agent picks it up.",
+      "steps": [
+        {
+          "from": "customer",
+          "to": "copilot.widget",
+          "label": "Ask for a refund on an annual plan"
+        },
+        {
+          "from": "copilot.widget",
+          "to": "copilot.api.chat",
+          "label": "POST /v1/conversations/{id}/messages"
+        },
+        {
+          "from": "copilot.api.chat",
+          "to": "copilot.api.orchestrator",
+          "label": "answer(conversation, message)"
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.guard",
+          "label": "Check and redact",
+          "data": "intent: billing dispute, so hand off"
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.llm",
+          "label": "Summarise and draft a reply"
+        },
+        {
+          "from": "copilot.api.llm",
+          "to": "claude",
+          "label": "messages.create()"
+        },
+        {
+          "from": "claude",
+          "to": "copilot.api.llm",
+          "label": "Return the summary and draft",
+          "reply": true
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.store",
+          "label": "Save the draft"
+        },
+        {
+          "from": "copilot.api.store",
+          "to": "copilot.db",
+          "label": "INSERT draft"
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.handoff",
+          "label": "handOff(conversation)"
+        },
+        {
+          "from": "copilot.api.handoff",
+          "to": "helpdesk",
+          "label": "POST /api/tickets",
+          "data": "redacted transcript, summary, conversation link"
+        },
+        {
+          "from": "copilot.api.chat",
+          "to": "copilot.widget",
+          "label": "A teammate will reply by email",
+          "reply": true
+        },
+        {
+          "from": "support-agent",
+          "to": "helpdesk",
+          "label": "Open the new ticket"
+        },
+        {
+          "from": "helpdesk",
+          "to": "copilot.sidebar",
+          "label": "Load the assist app",
+          "data": "ticket id, signed app token"
+        },
+        {
+          "from": "copilot.sidebar",
+          "to": "copilot.api.chat",
+          "label": "GET /v1/drafts/{ticket}"
+        },
+        {
+          "from": "copilot.api.chat",
+          "to": "copilot.api.orchestrator",
+          "label": "draftFor(ticket)"
+        },
+        {
+          "from": "copilot.api.orchestrator",
+          "to": "copilot.api.store",
+          "label": "Load the saved draft"
+        },
+        {
+          "from": "copilot.api.store",
+          "to": "copilot.db",
+          "label": "SELECT draft and citations"
+        },
+        {
+          "from": "copilot.api.chat",
+          "to": "copilot.sidebar",
+          "label": "Return the summary, draft and sources",
+          "reply": true
+        }
+      ]
+    }
+  ]
+}
